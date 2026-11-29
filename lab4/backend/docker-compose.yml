@@ -1,11 +1,13 @@
+name: lab4
 services:
   app:
     build: .                  #image: node:24-slim
     working_dir: /app
     volumes:
       - .:/app
+      - /app/node_modules
     ports:
-      - "3002:3000"
+      - "3003:3000"
     command: npm run dev
     stdin_open: true
     tty: true
@@ -14,7 +16,7 @@ services:
   studio:
     image: asyncapi/studio
     ports:
-      - "8001:80"
+      - "8002:80"
     restart: unless-stopped
   
   db:
@@ -22,21 +24,36 @@ services:
     environment:
       POSTGRES_USER: alcides
       POSTGRES_PASSWORD: 1Pwd4Ips!
-      POSTGRES_DB: lab3db
+      POSTGRES_DB: lab4db
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
-      - lab3_pgdata:/var/lib/postgresql/data
+      - lab4_pgdata:/var/lib/postgresql/data
   prisma-studio:
     build: .
     working_dir: /app
     volumes:
       - .:/app
+      - /app/node_modules
     ports:
-      - "5555:5555"
+      - "5556:5555"
     command: npx prisma studio --hostname 0.0.0.0 --port 5555
     depends_on:
       - db
+  frontend:
+    build: ../frontend
+    working_dir: /app
+    volumes:
+      - ../frontend:/app
+      - /app/node_modules
+    ports:
+      - "5174:5173"
+    command: npm run dev -- --host 0.0.0.0
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - app
 
 volumes:
-  lab3_pgdata:
+  lab4_pgdata:
+    name: lab4_pgdata

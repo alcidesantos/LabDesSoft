@@ -1,0 +1,28 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.label {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #111827;
+}
+
+.required {
+  color: #b91c1c;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.erro {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #b91c1c;
+}

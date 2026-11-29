@@ -1,343 +1,39 @@
-openapi: 3.1.0
-
+openapi: 3.0.3
 info:
-  title: Lab 3 API
+  title: API Lab4 - Gestão de Tarefas
+  description: API REST para gestão de Tarefas, Projetos e Utilizadores.
   version: 1.0.0
-  description: API para o Lab3.
-
 servers:
-  - url: http://localhost:3002
-    description: Servidor local (Docker)
+  - url: http://localhost:3003/api
+    description: Servidor de Desenvolvimento
 
 paths:
-  /:
-    get:
-      summary: Verifica que a API está a funcionar
-
-  /health:
-    get:
-      tags:
-        - Health
-      summary: Verifica o estado da API
-
-  /api/items:
-    get:
-      tags:
-        - Items
-      summary: Lista todos os itens
-      operationId: listItems
-      parameters:
-        - name: name
-          in: query
-          required: false
-          schema:
-            type: string
-            minLength: 1
-        - name: sort
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [name, id]
-        - name: order
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [asc, desc]
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            default: 10       
-      responses:
-        '200':
-          description: Items listados com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Item'
-        '400':
-          description: Pedido inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-    post:
-      tags:
-        - Items
-      summary: Cria um ou varios novos itens
-      operationId: createItem
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              oneOf:
-                - $ref: '#/components/schemas/ItemInput'
-                - type: array
-                  minItems: 1
-                  items:
-                    $ref: '#/components/schemas/ItemInput'
-      responses:
-        '201':
-          description: Item criado com sucesso
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/Item'
-                  - type: array
-                    items:
-                      $ref: '#/components/schemas/Item'
-        '400':
-          description: Pedido inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-  /api/items/{id}:
-    get:
-      tags:
-        - Items
-      summary: Obtém um item pelo ID
-      operationId: getItemById
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-      responses:
-        '200':
-          description: Item em função de ID
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/PaginatedItems'
-                  - type: array
-                    items:
-                      $ref: '#/components/schemas/Item'
-        '400':
-          description: Pedido inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-    put:
-      tags:
-        - Items
-      summary: Atualiza um item pelo ID
-      operationId: updateItem
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ItemInput'
-      responses:
-        '200':
-          description: Item atualizado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Item'
-        '400':
-          description: Pedido inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Item não encontrado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-    delete:
-      tags:
-        - Items
-      summary: Remove um item pelo ID
-      operationId: deleteItem
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-      responses:
-        '204':
-          description: Item removido com sucesso
-        '400':
-          description: Pedido inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Item não encontrado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-  /segundorecurso:
-    get:
-      tags:
-        - SegundoRecurso
-      summary: Endpoint do segundo recurso
-      operationId: getSegundoRecurso
-      responses:
-        '200':
-          description: Sucesso
-          content:
-            application/json:
-              schema:
-                type: object
-
-    post:
-      tags:
-        - SegundoRecurso
-      summary: Endpoint do segundo recurso
-      operationId: createSegundoRecurso
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                unico:
-                  type: string
-                estado:
-                  type: string
-      responses:
-        '201':
-          description: Recurso criado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SegundoRecurso'
-
-
-
-
-  /segundorecurso/{cnt}:
-    get:
-      tags:
-        - SegundoRecurso
-      summary: Endpoint do segundo recurso com CNT
-      operationId: getSegundoRecursoById
-      parameters:
-        - name: cnt
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SegundoRecurso'
-
-    put:
-      tags:
-        - SegundoRecurso
-      summary: Atualiza o segundo recurso pelo CNT
-      operationId: updateSegundoRecurso
-      parameters:
-        - name: cnt
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                unico:
-                  type: string
-                estado:
-                  type: string
-      responses:
-        '200':
-          description: Recurso atualizado com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SegundoRecurso'
-        '400':
-          description: Pedido inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Recurso não encontrado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-    delete:
-      tags:
-        - SegundoRecurso
-      summary: Remove o segundo recurso pelo CNT
-      operationId: deleteSegundoRecurso
-      parameters:
-        - name: cnt
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '204':
-          description: Recurso removido com sucesso
-        '400':
-          description: Pedido inválido
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Recurso não encontrado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-  /api/tarefas:
+  /tarefas:
     get:
       summary: Lista tarefas
-      tags: [Tarefas]
+      parameters:
+        - in: query
+          name: estado
+          schema: { type: string, enum: [aberta, em_progresso, concluida, cancelada] }
+        - in: query
+          name: prioridade
+          schema: { type: string, enum: [baixa, media, alta, critica] }
+        - in: query
+          name: id_projecto
+          schema: { type: integer }
+        - in: query
+          name: id_utilizador
+          schema: { type: integer }
+        - in: query
+          name: q
+          description: Pesquisa por título
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
       responses:
         '200':
           description: Lista de tarefas
@@ -345,323 +41,245 @@ paths:
             application/json:
               schema:
                 type: array
-                items:
-                  $ref: '#/components/schemas/Tarefa'
-
+                items: { $ref: '#/components/schemas/Tarefa' }
     post:
-      summary: Cria nova tarefa
-      tags: [Tarefas]
-      requestBody:
-        required: true
-        content: 
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NovaTarefa'
-      responses:
-        '200':
-          description: Tarefa criada com sucesso
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Tarefa'
-        '400':
-          description: Erro de validação - falta de título ou IDs inválidos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-  /api/tarefas/{id}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-    get:
-      summary: Obtém a tarefa em função do ID
-      tags: [Tarefas]
-      responses:
-        '200':
-          description: Detalhes da tarefa
-          content: 
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Tarefa'
-        '404':
-          description: Tarefa não encontrada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-    put:
-      summary: Actualiza uma tarefa existente
-      tags: [Tarefas]
+      summary: Cria uma nova tarefa
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NovaTarefa'
+              type: object
+              required: [titulo, id_projecto]
+              properties:
+                titulo: { type: string }
+                estado: { type: string, default: aberta }
+                prioridade: { type: string, default: media }
+                id_projecto: { type: integer }
+                id_utilizador: { type: integer, nullable: true }
       responses:
-        '200':
-          description: tarefa actualizada
+        '201':
+          description: Tarefa criada
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Tarefa'
+              schema: { $ref: '#/components/schemas/Tarefa' }
         '400':
-          description: Erro de validação
+          description: Dados inválidos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErroValidacao' }
+
+  /tarefas/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    get:
+      summary: Obtém uma tarefa
+      responses:
+        '200':
+          description: Detalhe da tarefa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tarefa' }
         '404':
-          description: Tarefa não encontrada
+          description: Não encontrada
+    put:
+      summary: Atualiza uma tarefa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TarefaInput' }
+      responses:
+        '200':
+          description: Tarefa atualizada
+        '404':
+          description: Não encontrada
     delete:
-      summary: Apaga uma tarefa
-      tags: [Tarefas]
+      summary: Elimina uma tarefa
       responses:
         '204':
-          description: Tarefa apagada com sucesso
+          description: Eliminada com sucesso
         '404':
-          description: Tarefa não encontrada
+          description: Não encontrada
 
-  /api/projectos:
+  /projectos:
     get:
-      summary: Lista projectos
-      tags: [Projectos]
+      summary: Lista projetos
       responses:
         '200':
-          description: Lista projectos
-          content: 
-            application/json:
-              schema:
-                type: array
-                items: 
-                  $ref: '#/components/schemas/Projecto'
-
-  /api/projectos/{id}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-    get:
-      summary: Dado ID obtem projecto
-      tags: [Projectos]
-      responses:
-        '200':
-          description: Detalhesdo projecto
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Projecto'
-        '404':
-          description: Projecto não encontrado
-
-  /api/projectos/{id}/tarefas:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-    get:
-      summary: Lista tarefas de um dado projecto
-      tags: [Projectos, Tarefas]
-      responses:
-        '200':
-          description: Lista tarefas de um dado projecto
+          description: Lista de projetos
           content:
             application/json:
               schema:
                 type: array
-                items: 
-                  $ref: '#/components/schemas/Tarefa'
-        '404':
-          description: Projjecto não encontrado
+                items: { $ref: '#/components/schemas/Projecto' }
+    post:
+      summary: Cria um novo projeto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome, estado]
+              properties:
+                nome: { type: string }
+                descricao: { type: string }
+                estado: { type: string }
+      responses:
+        '201':
+          description: Projeto criado
 
-  /api/utilizadores:
+  /projectos/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    get:
+      summary: Obtém um projeto
+      responses:
+        '200':
+          description: Detalhe do projeto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Projecto' }
+    put:
+      summary: Atualiza um projeto
+      responses:
+        '200':
+          description: Projeto atualizado
+    delete:
+      summary: Elimina um projeto
+      responses:
+        '204':
+          description: Eliminado
+        '409':
+          description: Conflito (tem tarefas associadas)
+
+  /projectos/{id}/tarefas:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    get:
+      summary: Lista tarefas de um projeto
+      responses:
+        '200':
+          description: Lista de tarefas
+
+  /utilizadores:
     get:
       summary: Lista utilizadores
-      tags: [Utilizadores]
       responses:
         '200':
-          description: Lista utilizadores
+          description: Lista de utilizadores
           content:
             application/json:
               schema:
                 type: array
-                items:
-                  $ref: '#/components/schemas/Utilizador'
-
-  /api/utilizadores/{id}:
-    parameters:
-      - name: id
-        in: path
+                items: { $ref: '#/components/schemas/Utilizador' }
+    post:
+      summary: Cria um novo utilizador
+      requestBody:
         required: true
-        schema:
-          type: integer
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome, email]
+              properties:
+                nome: { type: string }
+                email: { type: string, format: email }
+      responses:
+        '201':
+          description: Utilizador criado
+        '409':
+          description: Email já existe
+
+  /utilizadores/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
     get:
-      summary: Devolve utilizador em função do ID
-      tags: [Utilizadores]
-      responses: 
+      summary: Obtém um utilizador
+      responses:
         '200':
-          description: Detalhes do utilizador
+          description: Detalhe do utilizador
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Utilizador'
-        '404':
-          description: Utilizador não encontrado
+              schema: { $ref: '#/components/schemas/Utilizador' }
+    put:
+      summary: Atualiza um utilizador
+      responses:
+        '200':
+          description: Utilizador atualizado
+    delete:
+      summary: Elimina um utilizador
+      responses:
+        '204':
+          description: Eliminado
+        '409':
+          description: Conflito (tem tarefas associadas)
 
-  /api/utilizadores/{id}/tarefas:
+  /utilizadores/{id}/tarefas:
     parameters:
-      - name: id
-        in: path
+      - in: path
+        name: id
         required: true
-        schema: 
-          type: integer
+        schema: { type: integer }
     get:
       summary: Lista tarefas de um utilizador
-      tags: [Utilizadores, Tarefas]
       responses:
         '200':
-          description: Lista tarefas de um utilizador
-          content: 
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Tarefa'
-        '404':
-          description: Utilizador não encontrado
-
-  /api/eventos:
-    get:
-      summary: stream de eventos em tempo real (SSE)
-      tags: [Eventos]
-      description: Devolve stream em texto com eventos (ligado, tarefa-criada, tarefa-actualizada, tarefa-apagada)
-      responses:
-        '200':
-          description: Devolve stream em texto com eventos (ligado, tarefa-criada, tarefa-actualizada, tarefa-apagada)
-          content:
-            text/event-stream:
-              schema:
-                type: string
+          description: Lista de tarefas
 
 components:
   schemas:
-    ItemInput:
-      type: object
-      properties:
-        name:
-          type: string
-      required:
-        - name
-    Item:
-      type: object
-      properties:
-        id:
-          type: integer
-          example: 1
-        name:
-          type: string
-          example: Item 1
-      required:
-        - id
-        - name  
-    PaginatedItems:
-      type: object
-      properties:
-        page:
-          type: integer
-        limit:
-          type: integer
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/Item'
-    SegundoRecurso:
-      type: object
-      required:
-        - cnt
-        - unico
-        - estado
-        - momento
-      properties:
-        cnt:
-          type: integer
-        unico:
-          type: string
-        estado:
-          type: string
-        momento:
-          type: string
-          format: date-time
     Tarefa:
       type: object
       properties:
-        id:
-          type: integer
-        titulo:
-          type: string
-        estado:
-          type: string
-          enum: [aberta, em_progresso, concluida, cancelada]
-        prioridade:
-          type: string
-          enum: [baixa, media, alta, critica]
-        id_projecto:
-          type: integer
-        id_utilizador:
-          type: integer
-    NovaTarefa:
+        id: { type: integer }
+        titulo: { type: string }
+        estado: { type: string }
+        prioridade: { type: string }
+        id_projecto: { type: integer }
+        id_utilizador: { type: integer, nullable: true }
+    TarefaInput:
       type: object
-      required: 
-        - titulo
-        - id_projecto
-        - id_utilizador
+      required: [titulo, estado, prioridade, id_projecto]
       properties:
-        titulo:
-          type: string
-        estado:
-          type: string
-          enum: [aberta, em_progresso, concluida, cancelada]
-          default: "aberta"
-        prioridade:
-          type: string
-          enum: [baixa, media, alta, critica]
-          default: "media"
-        id_projecto:
-          type: integer
-        id_utilizador:
-          type: integer
+        titulo: { type: string }
+        estado: { type: string }
+        prioridade: { type: string }
+        id_projecto: { type: integer }
+        id_utilizador: { type: integer, nullable: true }
     Projecto:
       type: object
       properties:
-        id:
-          type: integer
-        nome:
-          type: string
-        descricao:
-          type: string
-        estado:
-          type: string
-          enum: [activo, arquivado, cancelado]
-          default: "activo"
+        id: { type: integer }
+        nome: { type: string }
+        descricao: { type: string }
+        estado: { type: string }
     Utilizador:
       type: object
       properties:
-        id: 
-          type: integer
-        nome: 
-          type: string
-        email: 
-          type: string
-          format: email
-    Error:
+        id: { type: integer }
+        nome: { type: string }
+        email: { type: string }
+    ErroValidacao:
       type: object
       properties:
-        error:
-          type: string
-
-
+        error: { type: string }
+        code: { type: string }
+        details:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }

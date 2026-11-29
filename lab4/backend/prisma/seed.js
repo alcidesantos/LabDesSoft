@@ -1,11 +1,15 @@
+require('dotenv').config();
+
 const { PrismaClient, EstadoTarefa, PrioridadeTarefa } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 async function main() {
   console.log('A limpar a base de dados...');
-  await prisma.tarefa.deleteMany();
-  await prisma.projecto.deleteMany();
-  await prisma.utilizador.deleteMany();
+  // TRUNCATE reinicia as sequências de autoincrement (ids voltam a 1)
+  // CASCADE trata das foreign keys (Tarefa -> Projecto/Utilizador)
+  await prisma.$executeRawUnsafe(
+    `TRUNCATE TABLE "Tarefa", "Projecto", "Utilizador" RESTART IDENTITY CASCADE`
+  );
 
   console.log('A inserir utilizadores...');
   const u1 = await prisma.utilizador.create({ 

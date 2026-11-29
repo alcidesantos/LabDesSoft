@@ -1,0 +1,53 @@
+.container {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 1000;
+  max-width: min(90vw, 400px);
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-size: 0.9rem;
+}
+
+.sucesso {
+  background: #15803d;
+}
+
+.erro {
+  background: #b91c1c;
+}
+
+.info {
+  background: #1d4ed8;
+}
+
+.mensagem {
+  flex: 1;
+  word-break: break-word;
+}
+
+.fechar {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0.8;
+}
+
+.fechar:hover {
+  opacity: 1;
+}
