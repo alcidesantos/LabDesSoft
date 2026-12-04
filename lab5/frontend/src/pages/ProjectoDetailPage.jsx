@@ -4,6 +4,7 @@ import { useAsync } from '../hooks/useAsync';
 import { projectosApi } from '../api/projectos';
 import { useToast } from '../contexts/ToastContext';
 import { useAppData } from '../contexts/AppDataContext';
+import { useAuth } from '../contexts/AuthContext';
 import DataState from '../components/DataState';
 import ConfirmDialog from '../components/ConfirmDialog';
 import TarefaCard from '../components/TarefaCard';
@@ -13,9 +14,9 @@ export default function ProjectoDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useAuth();
   const { refetchProjectos } = useAppData();
   
-  // Carregar detalhes do projecto e as suas tarefas
   const { data, loading, error, refetch } = useAsync(
     async (signal) => {
       const [projeto, tarefas] = await Promise.all([
@@ -57,10 +58,14 @@ export default function ProjectoDetailPage() {
                 <dt>Descrição</dt><dd>{data.projeto.descricao || '—'}</dd>
               </dl>
               <div className={styles.acoes}>
-                <Link to={`/projectos/${id}/editar`} className={styles.editar}>Editar</Link>
-                <button type="button" className={styles.eliminar} onClick={() => setConfirmar(true)}>
-                  Eliminar
-                </button>
+                {user?.role === 'admin' && (
+                  <>
+                    <Link to={`/projectos/${id}/editar`} className={styles.editar}>Editar</Link>
+                    <button type="button" className={styles.eliminar} onClick={() => setConfirmar(true)}>
+                      Eliminar
+                    </button>
+                  </>
+                )}
                 <Link to="/projectos" className={styles.voltar}>Voltar</Link>
               </div>
             </article>

@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { tarefaSchema, ESTADOS, PRIORIDADES } from '../schemas/tarefa';
 import { tarefasApi } from '../api/tarefas';
 import { useAppData } from '../contexts/AppDataContext';
+import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import Field from '../components/Field';
 import styles from './TarefaFormPage.module.css';
@@ -14,6 +15,7 @@ export default function TarefaFormPage() {
   const editar = Boolean(id);
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useAuth();
   const { projectos, utilizadores, loading: loadingDados } = useAppData();
   const [erroGeral, setErroGeral] = useState(null);
 
@@ -34,7 +36,6 @@ export default function TarefaFormPage() {
     },
   });
 
-  // Em modo edição, carregar a tarefa e pré-preencher
   useEffect(() => {
     if (!editar) return;
     let cancelado = false;
@@ -55,8 +56,18 @@ export default function TarefaFormPage() {
 
   async function onSubmit(dados) {
     setErroGeral(null);
-    // Normalizar id_utilizador vazio para null
-    const payload = { ...dados, id_utilizador: dados.id_utilizador === '' ? null : Number(dados.id_utilizador) };
+    const payload = { ...dados };
+    // Normalizar
+    if (payload.id_utilizador === '' || payload.id_utilizador === undefined) {
+      payload.id_utilizador = null;
+    } else {
+      payload.id_utilizador = Number(payload.id_utilizador);
+    }
+    // Um user não escolhe o dono (o backend força)
+    if (user?.role !== 'admin') {
+      delete payload.id_utilizador;
+    }
+
     try {
       if (editar) {
         await tarefasApi.atualizar(id, payload);
@@ -68,7 +79,6 @@ export default function TarefaFormPage() {
       navigate('/tarefas');
     } catch (e) {
       if (e.details) {
-        // Erros por campo do backend (400 validação)
         Object.entries(e.details).forEach(([campo, msgs]) => {
           setError(campo, { type: 'server', message: Array.isArray(msgs) ? msgs[0] : msgs });
         });
@@ -88,13 +98,7 @@ export default function TarefaFormPage() {
         {erroGeral && <p className={styles.erroGeral} role="alert">{erroGeral}</p>}
 
         <Field label="Título" name="titulo" error={errors.titulo?.message} required>
-          <input
-            id="titulo"
-            type="text"
-            {...register('titulo')}
-            aria-invalid={!!errors.titulo}
-            aria-describedby={errors.titulo ? 'titulo-erro' : undefined}
-          />
+          <input id="titulo" type="text" {...register('titulo')} aria-invalid={!!errors.titulo} />
         </Field>
 
         <Field label="Estado" name="estado" error={errors.estado?.message} required>
@@ -116,12 +120,15 @@ export default function TarefaFormPage() {
           </select>
         </Field>
 
-        <Field label="Utilizador" name="id_utilizador" error={errors.id_utilizador?.message} hint="Opcional">
-          <select id="id_utilizador" {...register('id_utilizador')}>
-            <option value="">— Nenhum —</option>
-            {utilizadores.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
-          </select>
-        </Field>
+        {/* Apenas admin escolhe o utilizador atribuído */}
+        {user?.role === 'admin' && (
+          <Field label="Utilizador" name="id_utilizador" error={errors.id_utilizador?.message} hint="Opcional">
+            <select id="id_utilizador" {...register('id_utilizador')}>
+              <option value="">— Nenhum —</option>
+              {utilizadores.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+            </select>
+          </Field>
+        )}
 
         <div className={styles.acoes}>
           <button type="button" className={styles.cancelar} onClick={() => navigate(-1)} disabled={isSubmitting}>

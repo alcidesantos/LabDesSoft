@@ -1,5 +1,14 @@
 const prisma = require('../prisma');
 const asyncHandler = require('../middleware/asyncHandler');
+const {
+  ehAdmin,
+  podeVerTarefa,
+  podeEditarTarefa,
+  podeEliminarTarefa,
+  forcarDonoNoBody,
+  forcarDonoNoUpdate,
+} = require('../autorizacao/tarefas');
+const { naoEncontrado } = require('../middleware/ownership');
 
 // GET /api/tarefas?estado=&prioridade=&id_projecto=&id_utilizador=&q=&page=&limit=
 const listar = asyncHandler(async (req, res) => {
@@ -9,20 +18,23 @@ const listar = asyncHandler(async (req, res) => {
   if (estado) where.estado = estado;
   if (prioridade) where.prioridade = prioridade;
   if (id_projecto) where.id_projecto = Number(id_projecto);
-  if (id_utilizador) where.id_utilizador = Number(id_utilizador);
   if (q) where.titulo = { contains: q, mode: 'insensitive' };
 
-  // Paginação (opcional)
+  // Ownership: um user só vê as suas tarefas (ignora id_utilizador da query).
+  if (ehAdmin(req.user)) {
+    if (id_utilizador) where.id_utilizador = Number(id_utilizador);
+  } else {
+    where.id_utilizador = req.user.id;
+  }
+
   if (page !== undefined || limit !== undefined) {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 10));
     const skip = (pageNum - 1) * limitNum;
-
     const [total, items] = await Promise.all([
       prisma.tarefa.count({ where }),
       prisma.tarefa.findMany({ where, skip, take: limitNum, orderBy: { id: 'asc' } }),
     ]);
-
     return res.status(200).json({
       page: pageNum,
       limit: limitNum,
@@ -47,21 +59,18 @@ const obter = asyncHandler(async (req, res) => {
   }
 
   const tarefa = await prisma.tarefa.findUnique({ where: { id } });
-  if (!tarefa) {
-    const err = new Error('Tarefa não encontrada');
-    err.status = 404;
-    err.code = 'NAO_ENCONTRADO';
-    throw err;
-  }
+  if (!tarefa) return naoEncontrado(res, 'Tarefa não encontrada');
+  if (!podeVerTarefa(req.user, tarefa)) return naoEncontrado(res, 'Tarefa não encontrada');
+
   return res.status(200).json(tarefa);
 });
 
 // POST /api/tarefas
 const criar = asyncHandler(async (req, res) => {
-  // req.body já foi validado e normalizado pelo middleware validate(tarefaSchema)
+  // Forçar dono: user → id_utilizador = req.user.id; admin → respeita body
+  const dados = forcarDonoNoBody(req.user, req.body);
   try {
-    const nova = await prisma.tarefa.create({ data: req.body });
-    // SSE: notificar clientes (opcional, mas o sse.js já existe)
+    const nova = await prisma.tarefa.create({ data: dados });
     try { require('../sse').emitir('tarefa-criada', nova); } catch (_) {}
     return res.status(201).json(nova);
   } catch (error) {
@@ -91,20 +100,19 @@ const atualizar = asyncHandler(async (req, res) => {
     throw err;
   }
 
+  const existente = await prisma.tarefa.findUnique({ where: { id } });
+  if (!existente) return naoEncontrado(res, 'Tarefa não encontrada');
+  if (!podeEditarTarefa(req.user, existente)) return naoEncontrado(res, 'Tarefa não encontrada');
+
+  // user não pode mudar id_utilizador
+  const dados = forcarDonoNoUpdate(req.user, req.body);
+
   try {
-    const atualizada = await prisma.tarefa.update({
-      where: { id },
-      data: req.body,
-    });
+    const atualizada = await prisma.tarefa.update({ where: { id }, data: dados });
     try { require('../sse').emitir('tarefa-atualizada', atualizada); } catch (_) {}
     return res.status(200).json(atualizada);
   } catch (error) {
-    if (error.code === 'P2025') {
-      const err = new Error('Tarefa não encontrada');
-      err.status = 404;
-      err.code = 'NAO_ENCONTRADO';
-      throw err;
-    }
+    if (error.code === 'P2025') return naoEncontrado(res, 'Tarefa não encontrada');
     if (error.code === 'P2003') {
       const err = new Error('id_projecto ou id_utilizador não existe');
       err.status = 400;
@@ -125,17 +133,16 @@ const eliminar = asyncHandler(async (req, res) => {
     throw err;
   }
 
+  const existente = await prisma.tarefa.findUnique({ where: { id } });
+  if (!existente) return naoEncontrado(res, 'Tarefa não encontrada');
+  if (!podeEliminarTarefa(req.user, existente)) return naoEncontrado(res, 'Tarefa não encontrada');
+
   try {
     const removida = await prisma.tarefa.delete({ where: { id } });
     try { require('../sse').emitir('tarefa-apagada', { id: removida.id }); } catch (_) {}
     return res.status(204).send();
   } catch (error) {
-    if (error.code === 'P2025') {
-      const err = new Error('Tarefa não encontrada');
-      err.status = 404;
-      err.code = 'NAO_ENCONTRADO';
-      throw err;
-    }
+    if (error.code === 'P2025') return naoEncontrado(res, 'Tarefa não encontrada');
     throw error;
   }
 });

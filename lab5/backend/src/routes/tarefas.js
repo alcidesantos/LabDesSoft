@@ -3,7 +3,10 @@ const router = express.Router();
 
 const controller = require('../controllers/tarefas');
 const validate = require('../middleware/validate');
+const authMiddleware = require('../middleware/auth');
 const { tarefaSchema } = require('../validators/tarefa');
+
+router.use(authMiddleware);
 
 router.get('/', controller.listar);
 router.get('/:id', controller.obter);

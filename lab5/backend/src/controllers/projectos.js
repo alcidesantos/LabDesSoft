@@ -1,5 +1,7 @@
 const prisma = require('../prisma');
 const asyncHandler = require('../middleware/asyncHandler');
+const { podeGerirProjectos } = require('../autorizacao/projectos');
+const { naoEncontrado } = require('../middleware/ownership');
 
 const listar = asyncHandler(async (req, res) => {
   const { q, page, limit } = req.query;
@@ -26,11 +28,17 @@ const obter = asyncHandler(async (req, res) => {
     const err = new Error('O id deve ser um inteiro positivo'); err.status = 400; err.code = 'ID_INVALIDO'; throw err;
   }
   const projecto = await prisma.projecto.findUnique({ where: { id } });
-  if (!projecto) { const err = new Error('Projeto não encontrado'); err.status = 404; err.code = 'NAO_ENCONTRADO'; throw err; }
+  if (!projecto) return naoEncontrado(res, 'Projeto não encontrado');
   return res.status(200).json(projecto);
 });
 
 const criar = asyncHandler(async (req, res) => {
+  if (!podeGerirProjectos(req.user)) {
+    const err = new Error('Sem autorização para esta operação');
+    err.status = 403;
+    err.code = 'SEM_AUTORIZACAO';
+    throw err;
+  }
   try {
     const novo = await prisma.projecto.create({ data: req.body });
     return res.status(201).json(novo);
@@ -43,11 +51,17 @@ const criar = asyncHandler(async (req, res) => {
 const atualizar = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) { const err = new Error('O id deve ser um inteiro positivo'); err.status = 400; err.code = 'ID_INVALIDO'; throw err; }
+  if (!podeGerirProjectos(req.user)) {
+    const err = new Error('Sem autorização para esta operação');
+    err.status = 403;
+    err.code = 'SEM_AUTORIZACAO';
+    throw err;
+  }
   try {
     const atualizado = await prisma.projecto.update({ where: { id }, data: req.body });
     return res.status(200).json(atualizado);
   } catch (error) {
-    if (error.code === 'P2025') { const err = new Error('Projeto não encontrado'); err.status = 404; err.code = 'NAO_ENCONTRADO'; throw err; }
+    if (error.code === 'P2025') return naoEncontrado(res, 'Projeto não encontrado');
     throw error;
   }
 });
@@ -55,11 +69,17 @@ const atualizar = asyncHandler(async (req, res) => {
 const eliminar = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) { const err = new Error('O id deve ser um inteiro positivo'); err.status = 400; err.code = 'ID_INVALIDO'; throw err; }
+  if (!podeGerirProjectos(req.user)) {
+    const err = new Error('Sem autorização para esta operação');
+    err.status = 403;
+    err.code = 'SEM_AUTORIZACAO';
+    throw err;
+  }
   try {
     await prisma.projecto.delete({ where: { id } });
     return res.status(204).send();
   } catch (error) {
-    if (error.code === 'P2025') { const err = new Error('Projeto não encontrado'); err.status = 404; err.code = 'NAO_ENCONTRADO'; throw err; }
+    if (error.code === 'P2025') return naoEncontrado(res, 'Projeto não encontrado');
     if (error.code === 'P2003') { const err = new Error('Não é possível eliminar: existem tarefas associadas a este projeto'); err.status = 409; err.code = 'CONFLITO_FK'; throw err; }
     throw error;
   }
@@ -69,7 +89,7 @@ const tarefasDoProjecto = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) { const err = new Error('O id deve ser um inteiro positivo'); err.status = 400; err.code = 'ID_INVALIDO'; throw err; }
   const projecto = await prisma.projecto.findUnique({ where: { id }, include: { tarefas: true } });
-  if (!projecto) { const err = new Error('Projeto não encontrado'); err.status = 404; err.code = 'NAO_ENCONTRADO'; throw err; }
+  if (!projecto) return naoEncontrado(res, 'Projeto não encontrado');
   return res.status(200).json(projecto.tarefas);
 });
 

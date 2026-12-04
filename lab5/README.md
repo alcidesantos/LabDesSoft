@@ -111,6 +111,28 @@ Esta versão evolui o projeto dos TP1–TP4, acrescentando **autenticação e au
 
 Todos os endpoints que devolvem utilizadores usam `select` explícito (`SELECT_PUBLICO`) que **nunca inclui** `passwordHash`. Os logs do servidor não expõem o hash.
 
+## Autorização e Controlo de Acesso
+
+### Papéis (RBAC)
+O sistema define dois papéis (`role` no modelo `Utilizador`), atribuídos e controlados **exclusivamente pelo servidor** (nunca aceites a partir do body/URL do cliente):
+- **`admin`**: Acesso total. Pode gerir utilizadores, projectos e todas as tarefas.
+- **`user`**: Acesso restrito. Pode consultar projectos, mas só pode ver, criar, editar e eliminar as **suas próprias** tarefas.
+
+### Operações Administrativas
+As operações de gestão de utilizadores (`/api/utilizadores/*`) e de projectos (`POST/PUT/DELETE /api/projectos/*`) estão protegidas pelo `roleMiddleware('admin')`. Um pedido de um `user` a estes endpoints devolve **403 Forbidden**.
+
+### Propriedade do Recurso (Ownership)
+Aplicado ao recurso **Tarefas**:
+- O backend filtra sempre as queries de listagem (`GET /api/tarefas`) pelo `id_utilizador = req.user.id` para um `user`. Um `user` nunca vê tarefas de outros, mesmo que envie `?id_utilizador=1` na query string.
+- Nas operações de detalhe, edição e eliminação (`GET/PUT/DELETE /api/tarefas/:id`), o backend verifica se o `id_utilizador` da tarefa corresponde ao `req.user.id`. Se não corresponder (ou se a tarefa não existir), devolve **404 Not Found** (política de ocultação de existência).
+- **Identidade Autoritativa:** No `POST /api/tarefas`, o backend **ignora** qualquer `id_utilizador` enviado pelo cliente se o utilizador for `user`, forçando o valor para `req.user.id`. No `PUT`, o `user` não pode alterar o `id_utilizador`. Apenas o `admin` pode atribuir tarefas a outros utilizadores.
+
+### Semântica HTTP Aplicada
+- **401 Unauthorized**: Token ausente, inválido ou expirado (não autenticado).
+- **403 Forbidden**: Autenticado, mas sem o role necessário para a operação (ex.: `user` a tentar criar um projecto).
+- **404 Not Found**: O recurso não existe **ou** existe mas não pertence ao utilizador autenticado (decisão de ocultar a existência de recursos privados, prevenindo enumeração de IDs).
+- **409 Conflict**: Violação de regras de negócio (ex.: email duplicado, eliminar projecto com tarefas associadas).
+
 ## Descrição das Páginas e Componentes
 
 A interface está dividida em três áreas principais (Tarefas, Projectos, Utilizadores), acessíveis pela barra de navegação superior. A área **Utilizadores** só é visível a `admin`.
