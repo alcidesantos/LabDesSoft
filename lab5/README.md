@@ -47,7 +47,6 @@ Esta versão evolui o projeto dos TP1–TP4, acrescentando **autenticação e au
 |-------------------------|---------------|---------|
 | `ana@minhaempresa.pt`   | `password123` | `admin` |
 | `bruno@minhaempresa.pt` | `password123` | `user`  |
-|-------------------------|---------------|---------|
 
 ## Autenticação
 
@@ -76,7 +75,6 @@ Esta versão evolui o projeto dos TP1–TP4, acrescentando **autenticação e au
 | POST   | `/api/utilizadores`        | admin       | Cria utilizador (com `password` → `hash`)       |
 | PUT    | `/api/utilizadores/:id`    | admin       | Atualiza (`password` opcional)                  |
 | DELETE	| `/api/utilizadores/:id`	  | admin       | Elimina (bloqueia se tiver tarefas)             |
-|--------|----------------------------|-------------|-------------------------------------------------|
 
 ### Confidencialidade
 
@@ -89,6 +87,7 @@ A interface está dividida em três áreas principais (Tarefas, Projectos, Utili
 - **Tarefas:** Listagem com filtros (pesquisa, estado, prioridade), criação, edição, detalhe e eliminação (com modal de confirmação).
 - **Projectos:** Listagem, criação, edição, detalhe (mostra as tarefas associadas) e eliminação (bloqueada se existirem tarefas).
 - **Utilizadores (só admin):** Listagem, criação, edição, detalhe (mostra as tarefas atribuídas) e eliminação.
+
 **Componentes Reutilizáveis:**
 - `DataState`: Gere os estados de carregamento, erro e lista vazia.
 - `Field`: Campo de formulário acessível com label e mensagens de erro.
@@ -96,6 +95,7 @@ A interface está dividida em três áreas principais (Tarefas, Projectos, Utili
 - `Toast`: Notificações de sucesso/erro.
 - `TarefaCard`, `ProjectoCard`, `UtilizadorCard`: Cartões para listagens.
 - `ProtectedRoute`: protege rotas (autenticação + role opcional).
+
 **Contextos:**
 - `AuthContext`: gere `user`, `token`, `login`, `logout`; valida o token no arranque com `/api/auth/me`.
 - `AppDataContext`: cache de projetos e utilizadores (lista leve) para dropdowns; depende do `AuthContext`.
