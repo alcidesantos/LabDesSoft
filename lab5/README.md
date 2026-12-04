@@ -29,7 +29,6 @@ Esta versão evolui o projeto dos TP1–TP4, acrescentando **autenticação e au
    ```bash
    docker compose up -d frontend
    ```
-   Acede a `http://localhost:5175`.
 
 ## Portas e Endpoints
 - **Frontend (React):** `http://localhost:5175`
@@ -39,7 +38,7 @@ Esta versão evolui o projeto dos TP1–TP4, acrescentando **autenticação e au
 - **AsyncAPI Studio:** `http://localhost:8003`
 - **PostgreSQL:** `localhost:5435` (BD `lab5db`)
 
-> **Nota:** o lab5 usa portas diferentes do lab4 (3004/5175/5557/8003/5435 vs 3003/5174/5556/8002/5434) e um volume próprio (`lab5_pgdata`), permitindo correr os dois labs em simultâneo. Aliás, seguindo a mesma forma de proceder dos labs anteriores.
+> **Nota:** o lab5 usa portas diferentes do lab4 (3004/5175/5557/8003/5435 vs 3003/5174/5556/8002/5434) e um volume próprio (`lab5_pgdata`), permitindo correr os dois labs em simultâneo. Seguindo, aliás, a mesma forma de proceder dos labs anteriores.
 
 ## Credenciais de teste (seed)
 
@@ -63,6 +62,38 @@ Esta versão evolui o projeto dos TP1–TP4, acrescentando **autenticação e au
 - **Roles:** `admin` e `user`.
 - **Registo:** só por `admin`, via `POST /api/utilizadores` (protegido por `authMiddleware` + `roleMiddleware('admin')`). Não há `POST /api/auth/registo` público. Decisão adequada ao domínio (gestão interna de uma empresa).
 - **Mensagens de login:** genéricas (`"Credenciais inválidas"`), tanto para email inexistente como para password errada, prevenindo enumeração de contas.
+
+### Fluxo de autenticação
+
+1. **Submissão de credenciais** - `POST /api/auth/login` com `{ email, password }`. O loginSchema (Zod) valida sintaticamente e normaliza o email para minúsculas.
+2. **Verificação** — o `auth.controller.login` procura o utilizador por email (`findUnique`). Se não existir **ou** se `bcrypt.compare(password, passwordHash)` falhar, devolve **a mesma** mensagem genérica (`401 Credenciais inválidas`), prevenindo enumeração.
+3. **Emissão da credencial** - `jwt.sign({ sub, role }, JWT_SECRET, { expiresIn: '1h', algorithm: 'HS256' })`. O payload tem apenas claims mínimos (`sub` = id, `role`, e `iat/exp` automáticos). **Nunca** inclui password, hash ou email.
+4. **Validação nos pedidos seguintes** - o `authMiddleware` lê `Authorization: Bearer <token>`, chama `jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] })` (valida assinatura + algoritmo + expiração) e popula `req.user = { id, role }`. Em caso de falha, `401` genérico.
+5. **Autorização** - o `roleMiddleware(...roles)` verifica `req.user.role` e devolve `403` se não estiver na lista.
+6. **Logout** - o frontend limpa `localStorage` (`lab5_token`, `lab5_user`) e redireciona para `/login`. O token expira no servidor ao fim de 1h (mecanismo de terminação por expiração).
+
+### Boas práticas JWT
+
+- **Assinatura:** HS256 com `JWT_SECRET` (64 hex chars). `jwt.verify` valida a assinatura em cada pedido.
+- **Algoritmo permitido:** `algorithms: ['HS256']` explícito no `verify`. Rejeita `none` e algoritmos diferentes (evita "algorithm confusion").
+- **Expiração:** `expiresIn: '1h'`; `exp` validado automaticamente pelo `jsonwebtoken`.
+- **Claims mínimos:** apenas `sub` e `role` (mais `iat`/`exp` automáticos). **Sem** email, nome, password ou hash.
+- **Base64URL != cifra:** o payload do JWT é apenas codificado, não cifrado. Por isso, nunca são colocados dados sensíveis. O que é confidencial (password hash) fica **só** na BD e nunca entra no token.
+- **Sem refresh token:** não exigido pelo enunciado. O access token expira em 1h; o utilizador tem de fazer login novamente.
+
+### Armazenamento no cliente e risco de XSS
+
+- **Decisão:** o token é guardado em `localStorage` (`lab5_token`) e enviado em `Authorization: Bearer`. **Não** é guardado em cookies nem transportado em parâmetros de URL.
+- **Justificação:** `localStorage` é simples, coerente com JWT stateless, e não é enviado automaticamente pelo browser (ao contrário dos cookies), o que reduz a superfície de CSRF.
+- **Risco:** `localStorage` é acessível via JavaScript. Se houver uma vulnerabilidade XSS, um atacante pode ler o token. **Mitigações aplicadas:** (a) o React faz scape do HTML por omissão; (b) não é usado `dangerouslySetInnerHTML`; (c) CSP pode ser acrescentada em produção (fora do âmbito deste trabalho); (d) o token expira em 1h, limitando a janela de exploração.
+- **Alternativa para produção:** cookie `httpOnly` + `Secure` + `SameSite=Strict`, com `credentials: true` no CORS e `credentials: 'include'` no `client.js`. Mais seguro contra XSS, mas exige proteção anti-CSRF (ex.: token CSRF ou `SameSite=Strict`). Fica documentado como evolução.
+- **Nunca em URL:** os tokens nunca aparecem em query strings, `Referer`, logs de servidor ou histórico do browser. São sempre enviados no header `Authorization`.
+
+### Logout e expiração
+
+- **Logout no cliente:** remove `lab5_token` e `lab5_user` do `localStorage` e redireciona para `/login`.
+- **Terminação no servidor:** o token deixa de ser aceite quando `exp` passa (1h). O enunciado **não exige** revogação avançada; a expiração é o mecanismo adequado para JWT stateless.
+- **Limitação:** entre o logout e a expiração, o token continua tecnicamente válido se for reutilizado. Para revogação imediata, seria necessária uma blacklist (BD/Redis) ou refresh token.
 
 ### Endpoints de autenticação
 
@@ -102,7 +133,7 @@ A interface está dividida em três áreas principais (Tarefas, Projectos, Utili
 - `ToastContext`: notificações.
 
 ## Validação e Gestão de Estado
-- **Formulários:** Validados no cliente com (`zod`) e (`react-hook-form`) (feedback imediato). A validação do backend também é interpretada (erros 400 mapeados para os campos).
+- **Formulários:** Validados no cliente com (`zod`) e (`react-hook-form`) (feedback imediato). A validação do backend também é interpretada (erros `400` mapeados para os campos).
 - **Estado:** (`AppDataContext`) faz cache de projetos e utilizadores para os dropdowns. (`ToastContext`) gere as notificações.
 - **Erros:** Estados de rede (API desligada) mostram uma mensagem amigável com botão "Tentar novamente".
 
@@ -122,15 +153,10 @@ Para correr:
 
 ## Limitações Conhecidas
 - **Sem refresh token:** o access token expira em 1h e não há renovação automática. Para renovação, seria necessário refresh token.
-
 - **Logout não invalida o token no servidor:** o token continua válido até expirar. Para revogação imediata, seria necessária uma blacklist (em BD/Redis) ou refresh token.
-
 - **Token em `localStorage`:** vulnerável a XSS. Para produção, considerar cookie `httpOnly` + `SameSite=Strict` (exigiria `credentials: true` no CORS e `credentials: 'include'` no `client.js`).
-
 - **Autorização fina:** as regras de "user só vê/edita as suas tarefas" e "user não apaga projetos". O **registo** (utilizadores) está protegido por role.
-
 - **Paginação no frontend:** a API suporta `page/limit`, mas a UI mostra a lista completa (filtrada no servidor).
-
 - **Normalização do email:** garantida na aplicação (Zod `.toLowerCase()`), não por constraint na BD. Para garantir na BD, seria necessário `citext` (extensão Postgres) ou trigger.
 
 ## Declaração de Utilização de IA

@@ -23,9 +23,9 @@ const login = asyncHandler(async (req, res) => {
   if (!passwordOk) throw credenciaisInvalidas();
 
   const token = jwt.sign(
-    { sub: utilizador.id, email: utilizador.email, role: utilizador.role },
+    { sub: utilizador.id, role: utilizador.role },
     process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '1h' }
+    { expiresIn: process.env.JWT_EXPIRES_IN || '1h', algorithm: 'HS256' }
   );
 
   return res.status(200).json({

@@ -12,9 +12,10 @@ function authMiddleware(req, res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    // payload: { sub: id, email, role, iat, exp }
-    req.user = { id: payload.sub, email: payload.email, role: payload.role };
+    const payload = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ['HS256'],
+    });
+    req.user = { id: payload.sub, role: payload.role };
     next();
   } catch (err) {
     return res.status(401).json({
