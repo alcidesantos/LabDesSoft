@@ -1,0 +1,81 @@
+.card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  list-style: none;
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+  word-break: break-word;
+}
+
+.titulo a {
+  color: #111827;
+  text-decoration: none;
+}
+
+.titulo a:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #e5e7eb;
+  color: #111827;
+}
+
+/* estados */
+.aberta { background: #dbeafe; color: #1e40af; }
+.em_progresso { background: #fef3c7; color: #92400e; }
+.concluida { background: #dcfce7; color: #166534; }
+.cancelada { background: #fee2e2; color: #991b1b; }
+
+/* prioridades */
+.baixa { background: #f3f4f6; color: #374151; }
+.media { background: #e0e7ff; color: #3730a3; }
+.alta { background: #ffedd5; color: #9a3412; }
+.critica { background: #fecaca; color: #7f1d1d; }
+
+.ids {
+  color: #6b7280;
+}
+
+.acoes {
+  flex-shrink: 0;
+}
+
+.editar {
+  color: #2563eb;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.editar:hover {
+  text-decoration: underline;
+}

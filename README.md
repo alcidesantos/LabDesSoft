@@ -6,6 +6,8 @@ Ver README de lab3/backend
 
 ver README de lab4
 
+ver README de lab5
+
 
 - git add .
 - git commit -m "README: adicionadei o que percebi da razão de ser do ficheiro yaml produzido"

@@ -17,7 +17,7 @@ export default function Layout() {
             to="/projectos"
             className={({ isActive }) => (isActive ? `${styles.link} ${styles.ativo}` : styles.link)}
           >
-            Projetos
+            Projectos
           </NavLink>
           <NavLink
             to="/utilizadores"

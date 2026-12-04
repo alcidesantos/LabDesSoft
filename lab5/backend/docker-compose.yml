@@ -1,0 +1,68 @@
+name: lab5
+
+services:
+  app:
+    build: .
+    container_name: lab5_app
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - "3004:3000"
+    command: npm run dev
+    stdin_open: true
+    tty: true
+    depends_on:
+      - db
+
+  studio:
+    image: asyncapi/studio
+    container_name: lab5_studio
+    ports:
+      - "8003:80"
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    container_name: lab5_db
+    environment:
+      POSTGRES_USER: alcides
+      POSTGRES_PASSWORD: 1Pwd4Ips!
+      POSTGRES_DB: lab5db
+    ports:
+      - "5435:5432"
+    volumes:
+      - lab5_pgdata:/var/lib/postgresql/data
+
+  prisma-studio:
+    build: .
+    container_name: lab5_prisma_studio
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - "5557:5555"
+    command: npx prisma studio --hostname 0.0.0.0 --port 5555
+    depends_on:
+      - db
+
+  frontend:
+    build: ../frontend
+    container_name: lab5_frontend
+    working_dir: /app
+    volumes:
+      - ../frontend:/app
+      - /app/node_modules
+    ports:
+      - "5175:5173"
+    command: npm run dev -- --host 0.0.0.0
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - app
+
+volumes:
+  lab5_pgdata:
+    name: lab5_pgdata

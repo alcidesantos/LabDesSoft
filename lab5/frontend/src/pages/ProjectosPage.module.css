@@ -1,0 +1,5 @@
+.cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.cabecalho h2 { margin: 0; }
+.novo { display: inline-block; padding: 0.5rem 1rem; background: #2563eb; color: #fff; text-decoration: none; border-radius: 4px; font-size: 0.95rem; }
+.novo:hover { background: #1d4ed8; }
+.lista { display: flex; flex-direction: column; gap: 0.5rem; padding: 0; margin: 0; }

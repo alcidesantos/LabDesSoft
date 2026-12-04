@@ -1,0 +1,285 @@
+openapi: 3.0.3
+info:
+  title: API Lab4 - Gestão de Tarefas
+  description: API REST para gestão de Tarefas, Projetos e Utilizadores.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3003/api
+    description: Servidor de Desenvolvimento
+
+paths:
+  /tarefas:
+    get:
+      summary: Lista tarefas
+      parameters:
+        - in: query
+          name: estado
+          schema: { type: string, enum: [aberta, em_progresso, concluida, cancelada] }
+        - in: query
+          name: prioridade
+          schema: { type: string, enum: [baixa, media, alta, critica] }
+        - in: query
+          name: id_projecto
+          schema: { type: integer }
+        - in: query
+          name: id_utilizador
+          schema: { type: integer }
+        - in: query
+          name: q
+          description: Pesquisa por título
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+      responses:
+        '200':
+          description: Lista de tarefas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Tarefa' }
+    post:
+      summary: Cria uma nova tarefa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titulo, id_projecto]
+              properties:
+                titulo: { type: string }
+                estado: { type: string, default: aberta }
+                prioridade: { type: string, default: media }
+                id_projecto: { type: integer }
+                id_utilizador: { type: integer, nullable: true }
+      responses:
+        '201':
+          description: Tarefa criada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tarefa' }
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErroValidacao' }
+
+  /tarefas/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    get:
+      summary: Obtém uma tarefa
+      responses:
+        '200':
+          description: Detalhe da tarefa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tarefa' }
+        '404':
+          description: Não encontrada
+    put:
+      summary: Atualiza uma tarefa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TarefaInput' }
+      responses:
+        '200':
+          description: Tarefa atualizada
+        '404':
+          description: Não encontrada
+    delete:
+      summary: Elimina uma tarefa
+      responses:
+        '204':
+          description: Eliminada com sucesso
+        '404':
+          description: Não encontrada
+
+  /projectos:
+    get:
+      summary: Lista projetos
+      responses:
+        '200':
+          description: Lista de projetos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Projecto' }
+    post:
+      summary: Cria um novo projeto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome, estado]
+              properties:
+                nome: { type: string }
+                descricao: { type: string }
+                estado: { type: string }
+      responses:
+        '201':
+          description: Projeto criado
+
+  /projectos/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    get:
+      summary: Obtém um projeto
+      responses:
+        '200':
+          description: Detalhe do projeto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Projecto' }
+    put:
+      summary: Atualiza um projeto
+      responses:
+        '200':
+          description: Projeto atualizado
+    delete:
+      summary: Elimina um projeto
+      responses:
+        '204':
+          description: Eliminado
+        '409':
+          description: Conflito (tem tarefas associadas)
+
+  /projectos/{id}/tarefas:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    get:
+      summary: Lista tarefas de um projeto
+      responses:
+        '200':
+          description: Lista de tarefas
+
+  /utilizadores:
+    get:
+      summary: Lista utilizadores
+      responses:
+        '200':
+          description: Lista de utilizadores
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Utilizador' }
+    post:
+      summary: Cria um novo utilizador
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome, email]
+              properties:
+                nome: { type: string }
+                email: { type: string, format: email }
+      responses:
+        '201':
+          description: Utilizador criado
+        '409':
+          description: Email já existe
+
+  /utilizadores/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    get:
+      summary: Obtém um utilizador
+      responses:
+        '200':
+          description: Detalhe do utilizador
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Utilizador' }
+    put:
+      summary: Atualiza um utilizador
+      responses:
+        '200':
+          description: Utilizador atualizado
+    delete:
+      summary: Elimina um utilizador
+      responses:
+        '204':
+          description: Eliminado
+        '409':
+          description: Conflito (tem tarefas associadas)
+
+  /utilizadores/{id}/tarefas:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    get:
+      summary: Lista tarefas de um utilizador
+      responses:
+        '200':
+          description: Lista de tarefas
+
+components:
+  schemas:
+    Tarefa:
+      type: object
+      properties:
+        id: { type: integer }
+        titulo: { type: string }
+        estado: { type: string }
+        prioridade: { type: string }
+        id_projecto: { type: integer }
+        id_utilizador: { type: integer, nullable: true }
+    TarefaInput:
+      type: object
+      required: [titulo, estado, prioridade, id_projecto]
+      properties:
+        titulo: { type: string }
+        estado: { type: string }
+        prioridade: { type: string }
+        id_projecto: { type: integer }
+        id_utilizador: { type: integer, nullable: true }
+    Projecto:
+      type: object
+      properties:
+        id: { type: integer }
+        nome: { type: string }
+        descricao: { type: string }
+        estado: { type: string }
+    Utilizador:
+      type: object
+      properties:
+        id: { type: integer }
+        nome: { type: string }
+        email: { type: string }
+    ErroValidacao:
+      type: object
+      properties:
+        error: { type: string }
+        code: { type: string }
+        details:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
