@@ -171,7 +171,8 @@ A aplicação foi analisada relativamente a vulnerabilidades comuns (OWASP Top 1
 - **Teste de comprovação (local):**
   ```bash
   # Login como Bruno (user)
-  TOKEN_USER=$(curl -s -X POST http://localhost:3004/api/auth/login -H "Content-Type: application/json" -d '{"email":"bruno@minhaempresa.pt","password":"password123"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+  TOKEN_USER=$(curl -s -X POST http://localhost:3004/api/auth/login -H "Content-Type: application/json" \
+   -d '{"email":"bruno@minhaempresa.pt","password":"password123"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
   
   # Tentar aceder à tarefa 1 (que pertence à Ana)
   curl -s http://localhost:3004/api/tarefas/1 -H "Authorization: Bearer $TOKEN_USER"
