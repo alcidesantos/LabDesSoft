@@ -18,6 +18,8 @@ import UtilizadorFormPage from './pages/UtilizadorFormPage';
 
 import NotFoundPage from './pages/NotFoundPage';
 
+import AcessoNegadoPage from './pages/AcessoNegadoPage';
+
 export default function App() {
   return (
     <Routes>
@@ -49,7 +51,8 @@ export default function App() {
         <Route path="utilizadores/novo" element={<ProtectedRoute roles={['admin']}><UtilizadorFormPage /></ProtectedRoute>} />
         <Route path="utilizadores/:id" element={<ProtectedRoute roles={['admin']}><UtilizadorDetailPage /></ProtectedRoute>} />
         <Route path="utilizadores/:id/editar" element={<ProtectedRoute roles={['admin']}><UtilizadorFormPage /></ProtectedRoute>} />
-
+        
+        <Route path="acesso-negado" element={<AcessoNegadoPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -201,6 +201,26 @@ curl -s -X POST http://localhost:3004/api/tarefas -H "Content-Type: application/
 # Exemplo de resposta: {"id":3,"titulo":"Tentativa de Hack","id_projecto":1,"id_utilizador":2}
 ```
 
+## Integração na Interface Web
+
+A interface Web (React) foi adaptada para integrar o fluxo de autenticação e refletir o estado de segurança do utilizador. 
+
+### 1. Fluxo de Sessão na UI
+- **Login:** Página dedicada (`/login`) com formulário validado e mensagens de erro genéricas (evitando enumeração).
+- **Logout:** Acção visível no cabeçalho (`Layout.jsx`), que limpa a sessão e redirecciona o utilizador para o ecrã de login.
+- **Persistência:** O estado de autenticação (token e perfil) é persistido no `localStorage` e validado no arranque da aplicação através de um pedido ao endpoint `/api/auth/me`.
+
+### 2. Comunicação Autenticada
+- Todas as chamadas à API passam por um cliente HTTP centralizado (`src/api/client.js`).
+- O cliente injecta automaticamente o cabeçalho `Authorization: Bearer <token>` em todos os pedidos se existir uma sessão ativa.
+
+### 3. Reação a Estados de Segurança
+- **Adaptação ao papel (Role-based UI):** O React lê o `role` do utilizador autenticado e oculta os elementos de interface não permitidos:
+  - O menu "Utilizadores" e os botões de gestão de projetos (Novo/Editar/Eliminar) só são visíveis para `admin`.
+  - O formulário de criação de tarefas oculta o campo de atribuição de utilizador para contas comuns (o servidor força a propriedade).
+- **Tratamento de 401 (Não Autenticado):** Se o token expirar ou for inválido, o `client.js` interceta o erro 401, limpa a sessão local e redirecciona automaticamente para o `/login`.
+- **Tratamento de 403 (Acesso Negado):** Se o utilizador autenticado tentar forçar um acesso não permitido (ex: escrever `/utilizadores` na barra de endereço sendo um `user`), o `client.js` intercepta o erro 403 e redirecciona para uma página dedicada de "Acesso Negado" (`/acesso-negado`), fornecendo feedback claro em vez de rebentar com a interface.
+
 ## Descrição das Páginas e Componentes
 
 A interface está dividida em três áreas principais (Tarefas, Projectos, Utilizadores), acessíveis pela barra de navegação superior. A área **Utilizadores** só é visível a `admin`.

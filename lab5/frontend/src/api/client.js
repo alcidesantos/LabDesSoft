@@ -75,6 +75,14 @@ async function request(path, { method = 'GET', body, signal } = {}) {
     }
   }
 
+  // 403: Acesso Negado
+  if (resposta.status === 403) {
+    // Se não estivermos já na página de acesso negado, redirecionar
+    if (window.location.pathname !== '/acesso-negado') {
+      window.location.href = '/acesso-negado';
+    }
+  }
+
   if (!resposta.ok) {
     throw new ApiError({
       status: resposta.status,
