@@ -133,6 +133,29 @@ Aplicado ao recurso **Tarefas**:
 - **404 Not Found**: O recurso não existe **ou** existe mas não pertence ao utilizador autenticado (decisão de ocultar a existência de recursos privados, prevenindo enumeração de IDs).
 - **409 Conflict**: Violação de regras de negócio (ex.: email duplicado, eliminar projecto com tarefas associadas).
 
+## Proteção de APIs e Gestão de Segredos
+
+### Separação de rotas
+- **Públicas:** `POST /api/auth/login`, `GET /health`, `/api-docs`. 
+- **Protegidas:** Todas as restantes exigem `Authorization: Bearer <token>`.
+
+### Validação e Allowlist
+- Todas as entradas são validadas com Zod (`validators/`).
+- **Mass Assignment Prevention:** os controllers constroem explicitamente o objeto de dados (allowlist) em vez de passar `req.body` diretamente ao Prisma.
+
+### Limites e CORS
+- **Rate Limiting:** `/api/auth/login` tem limite de 10 pedidos / 15 min. A API global tem 100 pedidos / 15 min (`express-rate-limit`).
+- **Limite de payload:** `express.json({ limit: '10kb' })` impede envio de payloads massivos.
+- **CORS:** Restrito a `http://localhost:5175` (frontend).
+
+### Segredos e Fail-fast
+- `JWT_SECRET` e `DATABASE_URL` estão em `.env` (ignorado pelo Git).
+- O `server.js` valida a presença destas variáveis no arranque e aborta (`process.exit(1)`) se faltarem.
+- `.env.example` fornecido com placeholders.
+
+### Logs
+- O `errorHandler` devolve mensagens genéricas e nunca expõe stack traces ou queries SQL ao cliente. Passwords e tokens nunca são logados.
+
 ## Descrição das Páginas e Componentes
 
 A interface está dividida em três áreas principais (Tarefas, Projectos, Utilizadores), acessíveis pela barra de navegação superior. A área **Utilizadores** só é visível a `admin`.

@@ -2,13 +2,7 @@ const bcrypt = require('bcryptjs');
 const prisma = require('../prisma');
 const asyncHandler = require('../middleware/asyncHandler');
 
-// Campos públicos (nunca incluir passwordHash)
-const SELECT_PUBLICO = {
-  id: true,
-  nome: true,
-  email: true,
-  role: true,
-};
+const SELECT_PUBLICO = { id: true, nome: true, email: true, role: true };
 
 const listar = asyncHandler(async (req, res) => {
   const { q, page, limit } = req.query;
@@ -16,19 +10,17 @@ const listar = asyncHandler(async (req, res) => {
     ? { OR: [{ nome: { contains: q, mode: 'insensitive' } }, { email: { contains: q, mode: 'insensitive' } }] }
     : {};
 
-  if (page !== undefined || limit !== undefined) {
-    const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 10));
-    const skip = (pageNum - 1) * limitNum;
-    const [total, items] = await Promise.all([
-      prisma.utilizador.count({ where }),
-      prisma.utilizador.findMany({ where, skip, take: limitNum, orderBy: { id: 'asc' }, select: SELECT_PUBLICO }),
-    ]);
-    return res.status(200).json({ page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum), items });
-  }
+  // Forçar paginação (conforme 3.4)
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 10));
+  const skip = (pageNum - 1) * limitNum;
 
-  const utilizadores = await prisma.utilizador.findMany({ where, orderBy: { id: 'asc' }, select: SELECT_PUBLICO });
-  return res.status(200).json(utilizadores);
+  const [total, items] = await Promise.all([
+    prisma.utilizador.count({ where }),
+    prisma.utilizador.findMany({ where, skip, take: limitNum, orderBy: { id: 'asc' }, select: SELECT_PUBLICO }),
+  ]);
+  
+  return res.status(200).json({ page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum), items });
 });
 
 const obter = asyncHandler(async (req, res) => {
@@ -42,11 +34,21 @@ const obter = asyncHandler(async (req, res) => {
 });
 
 const criar = asyncHandler(async (req, res) => {
+  // ALLOWLIST EXPLÍCITA
   const { nome, email, password, role } = req.body;
+  
   const passwordHash = await bcrypt.hash(password, 10);
+  
+  const dadosParaCriar = {
+    nome,
+    email,
+    passwordHash,
+    role,
+  };
+
   try {
     const novo = await prisma.utilizador.create({
-      data: { nome, email, passwordHash, role },
+      data: dadosParaCriar,
       select: SELECT_PUBLICO,
     });
     return res.status(201).json(novo);
@@ -59,11 +61,18 @@ const criar = asyncHandler(async (req, res) => {
 const atualizar = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) { const err = new Error('O id deve ser um inteiro positivo'); err.status = 400; err.code = 'ID_INVALIDO'; throw err; }
+  
+  // ALLOWLIST EXPLÍCITA
   const { nome, email, password, role } = req.body;
   const data = { nome, email, role };
-  if (password) data.passwordHash = await bcrypt.hash(password, 10);
+  
+  if (password) {
+    data.passwordHash = await bcrypt.hash(password, 10);
+  }
+  
   // Remover chaves undefined para não sobrescrever com null
   Object.keys(data).forEach((k) => data[k] === undefined && delete data[k]);
+
   try {
     const atualizado = await prisma.utilizador.update({ where: { id }, data, select: SELECT_PUBLICO });
     return res.status(200).json(atualizado);
@@ -95,7 +104,6 @@ const tarefasDoUtilizador = asyncHandler(async (req, res) => {
   return res.status(200).json(utilizador.tarefas);
 });
 
-// GET /api/utilizadores/opcoes — lista leve para dropdowns (qualquer autenticado)
 const opcoes = asyncHandler(async (req, res) => {
   const utilizadores = await prisma.utilizador.findMany({
     orderBy: { nome: 'asc' },

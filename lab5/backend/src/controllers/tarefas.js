@@ -67,10 +67,19 @@ const obter = asyncHandler(async (req, res) => {
 
 // POST /api/tarefas
 const criar = asyncHandler(async (req, res) => {
-  // Forçar dono: user → id_utilizador = req.user.id; admin → respeita body
-  const dados = forcarDonoNoBody(req.user, req.body);
+  // Allowlist explícita (prevenção de Mass Assignment)
+  const dados = {
+    titulo: req.body.titulo,
+    estado: req.body.estado,
+    prioridade: req.body.prioridade,
+    id_projecto: req.body.id_projecto,
+    id_utilizador: req.body.id_utilizador,
+  };
+
+  // Ownership forçado
+  const dadosForcados = forcarDonoNoBody(req.user, dados);
   try {
-    const nova = await prisma.tarefa.create({ data: dados });
+    const nova = await prisma.tarefa.create({ data: dadosForcados });
     try { require('../sse').emitir('tarefa-criada', nova); } catch (_) {}
     return res.status(201).json(nova);
   } catch (error) {
@@ -92,6 +101,15 @@ const criar = asyncHandler(async (req, res) => {
 
 // PUT /api/tarefas/:id
 const atualizar = asyncHandler(async (req, res) => {
+    // Allowlist explícita
+  const dados = {
+    titulo: req.body.titulo,
+    estado: req.body.estado,
+    prioridade: req.body.prioridade,
+    id_projecto: req.body.id_projecto,
+    id_utilizador: req.body.id_utilizador,
+  };
+
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     const err = new Error('O id deve ser um inteiro positivo');
@@ -105,10 +123,10 @@ const atualizar = asyncHandler(async (req, res) => {
   if (!podeEditarTarefa(req.user, existente)) return naoEncontrado(res, 'Tarefa não encontrada');
 
   // user não pode mudar id_utilizador
-  const dados = forcarDonoNoUpdate(req.user, req.body);
+  const dadosForcados = forcarDonoNoUpdate(req.user, dados);
 
   try {
-    const atualizada = await prisma.tarefa.update({ where: { id }, data: dados });
+    const atualizada = await prisma.tarefa.update({ where: { id }, data: dadosForcados });
     try { require('../sse').emitir('tarefa-atualizada', atualizada); } catch (_) {}
     return res.status(200).json(atualizada);
   } catch (error) {
