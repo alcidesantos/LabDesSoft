@@ -193,7 +193,8 @@ TOKEN_USER=$(curl -s -X POST http://localhost:3004/api/auth/login -H "Content-Ty
   -d '{"email":"bruno@minhaempresa.pt","password":"password123"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
 
 # Tentar criar uma tarefa passando um id_utilizador falso (apontando para a Ana) e um campo "isAdmin"
-curl -s -X POST http://localhost:3004/api/tarefas -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN_USER"\
+curl -s -X POST http://localhost:3004/api/tarefas -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN_USER" \
   -d '{"titulo":"Tentativa de Hack","id_projecto":1,"id_utilizador":1,"isAdmin":true}'
   
 # Resultado esperado: A tarefa é criada, mas o id_utilizador é forçado para o ID do Bruno (2), e o isAdmin é ignorado.
