@@ -156,6 +156,48 @@ Aplicado ao recurso **Tarefas**:
 ### Logs
 - O `errorHandler` devolve mensagens genéricas e nunca expõe stack traces ou queries SQL ao cliente. Passwords e tokens nunca são logados.
 
+## Análise de Vulnerabilidades Web (TP5 — ponto 3.5)
+
+A aplicação foi analisada relativamente a vulnerabilidades comuns (OWASP Top 10). Abaixo documentam-se duas situações de risco específicas, a sua causa raiz, a correção aplicada no código e o teste que comprova a mitigação.
+
+### 1. Broken Access Control / IDOR (Insecure Direct Object Reference)
+
+- **Causa raiz:** A ausência de verificação de propriedade (ownership) permitiria que um utilizador autenticado (ex: `user`) acedesse, editasse ou eliminasse recursos pertencentes a outro utilizador, bastando manipular o ID na rota (ex: `GET /api/tarefas/1` quando a tarefa 1 pertence a outro).
+- **Componente afetado:** `controllers/tarefas.js` (operações `obter`, `atualizar`, `eliminar`) e ausência de filtro em `listar`.
+- **Correção aplicada:** 
+  - Implementação de um módulo de autorização (`src/autorizacao/tarefas.js`) que valida se o `req.user.id` corresponde ao `id_utilizador` da tarefa.
+  - O `listar` filtra obrigatoriamente a query por `id_utilizador = req.user.id` para não-admins.
+  - Se um `user` tentar aceder a uma tarefa alheia, o backend devolve **404 Not Found** (política de ocultação de existência para evitar enumeração de IDs), em vez de 403.
+- **Teste de comprovação (local):**
+  ```bash
+  # Login como Bruno (user)
+  TOKEN_USER=$(curl -s -X POST http://localhost:3004/api/auth/login -H "Content-Type: application/json" -d '{"email":"bruno@minhaempresa.pt","password":"password123"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+  
+  # Tentar aceder à tarefa 1 (que pertence à Ana)
+  curl -s http://localhost:3004/api/tarefas/1 -H "Authorization: Bearer $TOKEN_USER"
+  # Resultado esperado: {"error":"Tarefa não encontrada","code":"NAO_ENCONTRADO"} (HTTP 404)
+  ```
+
+### 2. Mass Assignment (Atribuição em Massa)
+
+- **Causa raiz:** Passar o objeto `req.body` diretamente para o ORM (ex: `prisma.utilizador.create({ data: req.body })`) permitiria que um atacante injetasse campos privilegiados no JSON (ex: `role: "admin"` ou `id: 999`), elevando os seus privilégios ou corrompendo a base de dados.
+- **Componente afetado:** `controllers/utilizadores.js` (criar/atualizar), `controllers/tarefas.js` e `controllers/projectos.js`.
+- **Correção aplicada:**
+  - Implementação de **allowlists explícitas** em todos os controllers. Em vez de passar `req.body`, é construído um objeto explícito apenas com os campos permitidos (ex: `const dados = { nome: req.body.nome, email: req.body.email, ... }`).
+  - No caso das tarefas, o campo `id_utilizador` é forçado pelo servidor (`req.user.id`) para utilizadores comuns, ignorando qualquer tentativa de o manipular no body.
+- **Teste de comprovação (local):**
+```bash
+# Login como Bruno (user)
+TOKEN_USER=$(curl -s -X POST http://localhost:3004/api/auth/login -H "Content-Type: application/json" -d '{"email":"bruno@minhaempresa.pt","password":"password123"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+
+# Tentar criar uma tarefa passando um id_utilizador falso (apontando para a Ana) e um campo "isAdmin"
+curl -s -X POST http://localhost:3004/api/tarefas -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN_USER" \
+  -d '{"titulo":"Tentativa de Hack","id_projecto":1,"id_utilizador":1,"isAdmin":true}'
+  
+# Resultado esperado: A tarefa é criada, mas o id_utilizador é forçado para o ID do Bruno (2), e o isAdmin é ignorado.
+# Exemplo de resposta: {"id":3,"titulo":"Tentativa de Hack","id_projecto":1,"id_utilizador":2}
+```
+
 ## Descrição das Páginas e Componentes
 
 A interface está dividida em três áreas principais (Tarefas, Projectos, Utilizadores), acessíveis pela barra de navegação superior. A área **Utilizadores** só é visível a `admin`.
