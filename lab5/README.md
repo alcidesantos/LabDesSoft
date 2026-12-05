@@ -296,4 +296,4 @@ Para correr os testes de integração (a partir da raiz `lab5/`):
 - **Ferramenta:** DeepSeek.
 - **Finalidade:** Apoio na evolução do backend para autenticação JWT (schema Prisma, migração `add_auth`, `auth.controller`, `auth.routes`, `auth.validator`, `middleware/auth`, `middleware/role`), confidencialidade (`SELECT_PUBLICO`, nunca devolver `passwordHash`), prevenção de enumeração (mensagens genéricas), e implementação do frontend (`AuthContext`, `LoginPage`, `ProtectedRoute`, `client.js` com Bearer, `Layout` com logout, `UtilizadorFormPage` com password/role, testes Vitest).
 - **Validação:** Todo o código foi testado localmente via (`curl`) (API) e no browser (UI). Os 29 testes automatizados (Vitest) foram executados com sucesso.
-- **Link para a conversa:** (`https://chat.deepseek.com/share/303v096bxrly6zs67z`)   !!!!!!!!!
+- **Link para a conversa:** (`https://chat.deepseek.com/share/79kdgqourfcf1ib9hl`)
