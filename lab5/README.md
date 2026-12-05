@@ -248,7 +248,11 @@ A interface está dividida em três áreas principais (Tarefas, Projectos, Utili
 - **Erros:** Estados de rede (API desligada) mostram uma mensagem amigável com botão "Tentar novamente".
 
 ## Testes Automatizados
-O frontend inclui 29 testes automatizados com Vitest.
+
+O projeto inclui uma estratégia de testes em duas camadas: testes unitários/de componentes no frontend (Vitest) e testes de integração e segurança na API (script Bash com `curl`).
+
+### 1. Testes de Frontend (Vitest)
+O frontend inclui 33 testes automatizados com Vitest.
 Para correr:
    ```bash
    cd lab5/backend
@@ -260,6 +264,25 @@ Para correr:
 - `contexts/AuthContext`: `login` guarda token+user, `logout` limpa, `useAuth` fora do provider lança erro.
 - `pages/LoginPage`: renderização, validação de campos vazios, submissão com sucesso, mensagem genérica em erro.
 - `pages/TarefaForPage`: validação, submissão com sucesso, pré-preenchimento em edição.
+
+### 2. Testes de Integração e Segurança (API)
+Para validar os requisitos mínimos de comportamento (registo, login, autenticação, RBAC, IDOR e Mass Assignment), o projeto inclui o script `testes.sh` na raiz do laboratório.
+
+Este script efetua pedidos curl reais à API (garantindo que os containers estão a correr) e avalia as respostas HTTP (401, 403, 404, etc.) e o conteúdo do JSON.
+
+Para correr os testes de integração (a partir da raiz `lab5/`):
+   ```bash
+   chmod +x testes.sh
+   ./testes.sh
+   ```
+
+**Cenários testados** no `testes.sh`:
+- Obtenção de tokens (admin e user).
+- Login com credenciais inválidas (garantia de mensagem genérica).
+- Acesso a rota protegida sem credencial (401).
+- Utilizador comum a tentar acesso administrativo (403).
+- IDOR: Utilizador A a tentar aceder a recurso do Utilizador B (404).
+- Mass Assignment: Tentativa de injetar `id_utilizador` falso no corpo do pedido (garantia de que o backend força a identidade do token).
 
 ## Limitações Conhecidas
 - **Sem refresh token:** o access token expira em 1h e não há renovação automática. Para renovação, seria necessário refresh token.

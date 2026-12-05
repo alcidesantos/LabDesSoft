@@ -7,7 +7,11 @@ import styles from './UtilizadoresPage.module.css';
 
 export default function UtilizadoresPage() {
   const { data, loading, error, refetch } = useAsync(
-    (signal) => utilizadoresApi.listar({}, { signal }),
+    async (signal) => {
+      const resposta = await utilizadoresApi.listar({}, { signal });
+      // A API devolve { page, limit, total, totalPages, items }
+      return resposta.items || resposta;
+    },
     []
   );
 

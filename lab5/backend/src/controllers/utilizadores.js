@@ -38,12 +38,14 @@ const criar = asyncHandler(async (req, res) => {
   const { nome, email, password, role } = req.body;
   
   const passwordHash = await bcrypt.hash(password, 10);
+
+  const roleFinal = (req.user && req.user.role === 'admin') ? (role || 'user') : 'user';
   
   const dadosParaCriar = {
     nome,
     email,
     passwordHash,
-    role,
+    role: roleFinal,
   };
 
   try {

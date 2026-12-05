@@ -24,10 +24,11 @@ export function AppDataProvider({ children }) {
     setLoading(true);
     setErro(null);
     try {
-      const [p, u] = await Promise.all([
+      const [pResposta, u] = await Promise.all([
         projectosApi.listar(),
         utilizadoresApi.opcoes(),
       ]);
+      const p = pResposta.items || pResposta;
       setProjectos(p);
       setUtilizadores(u);
     } catch (e) {
