@@ -156,7 +156,7 @@ Aplicado ao recurso **Tarefas**:
 ### Logs
 - O `errorHandler` devolve mensagens genéricas e nunca expõe stack traces ou queries SQL ao cliente. Passwords e tokens nunca são logados.
 
-## Análise de Vulnerabilidades Web (TP5 — ponto 3.5)
+## Análise de Vulnerabilidades Web
 
 A aplicação foi analisada relativamente a vulnerabilidades comuns (OWASP Top 10). Abaixo documentam-se duas situações de risco específicas, a sua causa raiz, a correção aplicada no código e o teste que comprova a mitigação.
 
