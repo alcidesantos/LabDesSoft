@@ -249,7 +249,7 @@ A interface está dividida em três áreas principais (Tarefas, Projectos, Utili
 
 ## Testes Automatizados
 
-O projeto inclui uma estratégia de testes em duas camadas: testes unitários/de componentes no frontend (Vitest) e testes de integração e segurança na API (script Bash com `curl`).
+O projeto inclui uma estratégia de testes em duas camadas: testes unitários de componentes do frontend (Vitest) e testes de integração e segurança na API (script Bash com `curl`).
 
 ### 1. Testes de Frontend (Vitest)
 O frontend inclui 33 testes automatizados com Vitest.
