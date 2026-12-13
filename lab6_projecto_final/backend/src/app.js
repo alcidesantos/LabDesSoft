@@ -3,7 +3,9 @@ const express = require("express");
 const cors = require("cors");
 const { authRouter } = require("./routes/auth.routes");
 const { incidentsRouter } = require("./routes/incidents.routes");
+const { resourcesRouter, incidentResourcesRouter } = require("./routes/resources.routes");
 const { errorHandler, notFoundHandler } = require("./middleware/error");
+const { authLimiter } = require("./middleware/rateLimit");
 
 function createApp() {
   const app = express();
@@ -19,8 +21,10 @@ function createApp() {
     });
   });
 
-  app.use("/auth", authRouter);
+  app.use("/auth", authLimiter, authRouter);
   app.use("/incidents", incidentsRouter);
+  app.use("/incidents", incidentResourcesRouter);
+  app.use("/resources", resourcesRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
