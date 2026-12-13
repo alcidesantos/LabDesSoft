@@ -5,4 +5,5 @@ module.exports = {
   roots: ["<rootDir>/tests"],
   testMatch: ["**/*.test.js"],
   clearMocks: true,
+  setupFiles: ["<rootDir>/tests/setup.js"],
 };
