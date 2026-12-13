@@ -1,0 +1,24 @@
+# docker-compose.yml
+# PostgreSQL para desenvolvimento local (WSL2 + Docker Desktop)
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: catastrofes_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-catastrofes}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-catastrofes_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-catastrofes}
+    ports:
+      - "5436:5432"
+    volumes:  
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-catastrofes} -d ${POSTGRES_DB:-catastrofes}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db_data:
