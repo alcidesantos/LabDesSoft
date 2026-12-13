@@ -2,6 +2,7 @@
 const express = require("express");
 const cors = require("cors");
 const { authRouter } = require("./routes/auth.routes");
+const { incidentsRouter } = require("./routes/incidents.routes");
 const { errorHandler, notFoundHandler } = require("./middleware/error");
 
 function createApp() {
@@ -19,6 +20,7 @@ function createApp() {
   });
 
   app.use("/auth", authRouter);
+  app.use("/incidents", incidentsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
