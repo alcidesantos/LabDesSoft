@@ -1,7 +1,7 @@
 // backend/src/middleware/rateLimit.js
 // Limitação de taxa para mitigar STRIDE DoS em rotas públicas.
 // Em NODE_ENV=test o limiter é pass-through (evita interferência entre execuções).
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const { env } = require("../config/env");
 
 function makeLimiter(opts) {

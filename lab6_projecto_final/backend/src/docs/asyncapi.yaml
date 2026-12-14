@@ -1,0 +1,153 @@
+asyncapi: 3.0.0
+info:
+  title: API Assíncrona — Gestão de Catástrofes
+  version: 1.0.0
+  description: |
+    Canais assíncronos do projeto:
+      - WebSocket (servidor → clientes): `/ws`
+      - SSE (servidor → clientes): `/events/alerts`
+      - Webhooks (servidor → sistemas externos): configurado em `POST /webhooks`
+    
+    O REST está documentado em `openapi.yaml`.
+
+servers:
+  websocket:
+    host: localhost:3005
+    protocol: ws
+    description: WebSocket para eventos em tempo real.
+  sse:
+    host: localhost:3005
+    protocol: http
+    description: SSE para feed unidirecional de alertas.
+  webhooks:
+    host: cliente-externo
+    protocol: https
+    description: Endpoint externo que recebe POSTs assinados com HMAC-SHA256.
+
+channels:
+  wsEvents:
+    address: /ws
+    messages:
+      connected:
+        $ref: '#/components/messages/Connected'
+      alertCreated:
+        $ref: '#/components/messages/AlertCreated'
+      incidentStatusChanged:
+        $ref: '#/components/messages/IncidentStatusChanged'
+      pong:
+        $ref: '#/components/messages/Pong'
+
+  sseAlerts:
+    address: /events/alerts
+    messages:
+      alertCreated:
+        $ref: '#/components/messages/AlertCreated'
+
+  webhookDelivery:
+    address: '{webhookUrl}'
+    parameters:
+      webhookUrl:
+        description: URL registada em `POST /webhooks` (por endpoint).
+        location: '$message.header#/X-Webhook-Url'
+    messages:
+      alertCreated:
+        $ref: '#/components/messages/AlertCreated'
+      incidentClosed:
+        $ref: '#/components/messages/IncidentClosed'
+
+operations:
+  receberEventosWs:
+    action: receive
+    channel:
+      $ref: '#/channels/wsEvents'
+  receberFeedSse:
+    action: receive
+    channel:
+      $ref: '#/channels/sseAlerts'
+  receberWebhook:
+    action: receive
+    channel:
+      $ref: '#/channels/webhookDelivery'
+
+components:
+  messages:
+    Connected:
+      name: connected
+      title: Ligação estabelecida
+      payload:
+        type: object
+        properties:
+          event: { type: string, const: connected }
+          payload:
+            type: object
+            properties:
+              ok: { type: boolean }
+          at: { type: string, format: date-time }
+
+    Pong:
+      name: pong
+      title: Resposta a ping (WS)
+      payload:
+        type: object
+        properties:
+          event: { type: string, const: pong }
+          at: { type: string, format: date-time }
+
+    AlertCreated:
+      name: alert.created
+      title: Alerta criado
+      payload:
+        type: object
+        required: [event, payload, at]
+        properties:
+          event: { type: string, const: alert.created }
+          payload:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              level: { type: string, enum: [INFO, WARNING, SEVERE] }
+              region: { type: string }
+              startsAt: { type: string, format: date-time }
+              endsAt: { type: string, format: date-time }
+          at: { type: string, format: date-time }
+
+    IncidentStatusChanged:
+      name: incident.status_changed
+      title: Estado de ocorrência alterado
+      payload:
+        type: object
+        required: [event, payload, at]
+        properties:
+          event: { type: string, const: incident.status_changed }
+          payload:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              status:
+                type: string
+                enum: [REPORTED, TRIAGED, IN_PROGRESS, RESOLVED, CLOSED, REJECTED]
+              region: { type: string }
+          at: { type: string, format: date-time }
+
+    IncidentClosed:
+      name: incident.closed
+      title: Ocorrência fechada (webhook)
+      payload:
+        type: object
+        properties:
+          id: { type: string }
+          title: { type: string }
+          region: { type: string }
+          closedAt: { type: string, format: date-time }
+
+  securitySchemes:
+    webhookHmac:
+      type: httpApiKey
+      in: header
+      name: X-Signature
+      description: |
+        HMAC-SHA256 hex do body JSON, calculado com o `secret` devolvido
+        uma única vez na criação do endpoint. O recetor deve verificar
+        antes de processar (STRIDE Spoofing no lado do recetor).

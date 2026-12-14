@@ -3,6 +3,9 @@ const { z } = require("zod");
 const { prisma } = require("../orm/prisma");
 const { Errors } = require("../lib/errors");
 
+const hub = require("../realtime/hub");
+const { enfileirar } = require("./webhook.service");
+
 // ---------- Esquemas de validação ----------
 
 const createIncidentSchema = z.object({
@@ -184,6 +187,21 @@ async function fechar(actor, id, resolutionNotes) {
     },
   });
   await registarAuditoria(actor.id, "incident.close", `Incident:${id}`);
+
+  hub.emit("incident.status_changed", {
+    id: updated.id,
+    status: updated.status,
+    title: updated.title,
+    region: updated.region,
+  });
+
+  await enfileirar("incident.closed", {
+    id: updated.id,
+    title: updated.title,
+    region: updated.region,
+    closedAt: updated.closedAt,
+  });
+
   return updated;
 }
 

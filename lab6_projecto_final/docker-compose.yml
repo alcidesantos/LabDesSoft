@@ -1,5 +1,5 @@
 # docker-compose.yml
-# PostgreSQL para desenvolvimento local (WSL2 + Docker Desktop)
+# Infraestrutura de desenvolvimento (Postgres + AsyncAPI Studio).
 
 services:
   db:
@@ -12,13 +12,22 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-catastrofes}
     ports:
       - "5436:5432"
-    volumes:  
+    volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-catastrofes} -d ${POSTGRES_DB:-catastrofes}"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  asyncapi-studio:
+    image: asyncapi/studio:latest
+    container_name: catastrofes_asyncapi
+    restart: unless-stopped
+    ports:
+      - "8004:80"
+    volumes:
+      - ./backend/src/docs/asyncapi.yaml:/app/asyncapi/asyncapi.yaml:ro
 
 volumes:
   db_data:

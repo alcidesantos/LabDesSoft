@@ -1,0 +1,533 @@
+openapi: 3.0.3
+info:
+  title: API — Gestão de Catástrofes
+  version: 1.0.0
+  description: |
+    API REST do projeto de Gestão de Catástrofes.
+    Autenticação por JWT (Bearer). Obtém o token em `POST /auth/login`.
+
+    Técnicas alternativas (ver `asyncapi.yaml`):
+    - WebSocket: `ws://localhost:3005/ws`
+    - SSE: `GET /events/alerts`
+    - Webhooks: `POST /webhooks` (entrega assíncrona com HMAC-SHA256 no header `X-Signature`)
+
+servers:
+  - url: http://localhost:3005
+    description: Desenvolvimento local
+
+tags:
+  - name: Auth
+  - name: Ocorrências
+  - name: Recursos
+  - name: Alertas
+  - name: Subscrições
+  - name: Webhooks
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: UNAUTHORIZED }
+            message: { type: string, example: Credenciais inválidas. }
+            details: { nullable: true }
+
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        name: { type: string }
+        role:
+          type: string
+          enum: [CITIZEN, OPERATOR, COORDINATOR, ADMIN]
+        region: { type: string, nullable: true }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 1 }
+
+    RegisterRequest:
+      type: object
+      required: [email, password, name]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        name: { type: string, minLength: 2 }
+        region: { type: string }
+
+    AuthResponse:
+      type: object
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        token: { type: string }
+
+    Incident:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        type:
+          type: string
+          enum: [FLOOD, FIRE, EARTHQUAKE, STORM, OTHER]
+        severity:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, CRITICAL]
+        status:
+          type: string
+          enum: [REPORTED, TRIAGED, IN_PROGRESS, RESOLVED, CLOSED, REJECTED]
+        latitude: { type: number }
+        longitude: { type: number }
+        region: { type: string }
+        reportedById: { type: string }
+        assignedToId: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+
+    Resource:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [TEAM, VEHICLE, SHELTER] }
+        status: { type: string, enum: [AVAILABLE, DEPLOYED, MAINTENANCE, FULL] }
+        capacity: { type: integer, nullable: true }
+        region: { type: string }
+        currentIncidentId: { type: string, nullable: true }
+
+    Alert:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        message: { type: string }
+        level: { type: string, enum: [INFO, WARNING, SEVERE] }
+        region: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        createdById: { type: string }
+
+    Subscription:
+      type: object
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        region: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    WebhookEndpoint:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        url: { type: string, format: uri }
+        events:
+          type: array
+          items: { type: string }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        secret:
+          type: string
+          description: Só devolvido na criação (para configurar o recetor).
+
+paths:
+  /health:
+    get:
+      tags: [Auth]
+      summary: Estado do serviço
+      responses:
+        '200': { description: OK }
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Registo público (cria CITIZEN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { description: Validação, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Email duplicado }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login (devolve JWT)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { description: Credenciais inválidas }
+        '429': { description: Demasiadas tentativas }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Utilizador autenticado
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { description: Sem token }
+
+  /incidents:
+    get:
+      tags: [Ocorrências]
+      summary: Listar ocorrências (cidadão vê só as suas)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: region, schema: { type: string } }
+        - { in: query, name: type, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  incidents:
+                    type: array
+                    items: { $ref: '#/components/schemas/Incident' }
+    post:
+      tags: [Ocorrências]
+      summary: Criar ocorrência
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description, type, latitude, longitude, region]
+              properties:
+                title: { type: string, minLength: 3 }
+                description: { type: string, minLength: 10 }
+                type: { type: string, enum: [FLOOD, FIRE, EARTHQUAKE, STORM, OTHER] }
+                severity: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+                latitude: { type: number }
+                longitude: { type: number }
+                region: { type: string }
+      responses:
+        '201': { description: Criada }
+
+  /incidents/{id}:
+    get:
+      tags: [Ocorrências]
+      summary: Detalhe de ocorrência
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+        '403': { description: Sem acesso }
+        '404': { description: Não encontrada }
+    patch:
+      tags: [Ocorrências]
+      summary: Atualizar ocorrência
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200': { description: OK }
+        '400': { description: Validação }
+        '403': { description: Sem permissão }
+        '409': { description: Estado terminal }
+
+  /incidents/{id}/assign:
+    post:
+      tags: [Ocorrências]
+      summary: Atribuir ocorrência a operador (COORDINATOR)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assignedToId]
+              properties:
+                assignedToId: { type: string }
+      responses:
+        '200': { description: OK }
+        '403': { description: Sem permissão }
+
+  /incidents/{id}/close:
+    post:
+      tags: [Ocorrências]
+      summary: Fechar ocorrência (COORDINATOR)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolutionNotes]
+              properties:
+                resolutionNotes: { type: string, minLength: 5 }
+      responses:
+        '200': { description: OK }
+        '403': { description: Sem permissão }
+
+  /incidents/{id}/resources:
+    post:
+      tags: [Recursos]
+      summary: Alocar recurso a ocorrência (OPERATOR/COORDINATOR)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resourceId]
+              properties:
+                resourceId: { type: string }
+      responses:
+        '201': { description: Alocado }
+        '409': { description: Recurso indisponível ou ocorrência em estado inválido }
+
+  /incidents/{id}/resources/{resourceId}:
+    delete:
+      tags: [Recursos]
+      summary: Libertar recurso (OPERATOR/COORDINATOR)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+        - { in: path, name: resourceId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Libertado }
+
+  /resources:
+    get:
+      tags: [Recursos]
+      summary: Listar recursos
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Recursos]
+      summary: Criar recurso (ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Resource' }
+      responses:
+        '201': { description: Criado }
+        '403': { description: Sem permissão }
+
+  /resources/{id}:
+    get:
+      tags: [Recursos]
+      summary: Detalhe de recurso
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+    patch:
+      tags: [Recursos]
+      summary: Atualizar recurso (ADMIN)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Resource' }
+      responses:
+        '200': { description: OK }
+    delete:
+      tags: [Recursos]
+      summary: Remover recurso (ADMIN)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removido }
+        '409': { description: Recurso alocado }
+
+  /alerts:
+    get:
+      tags: [Alertas]
+      summary: Listar alertas (ativos por omissão)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: region, schema: { type: string } }
+        - { in: query, name: level, schema: { type: string } }
+        - { in: query, name: all, schema: { type: string, enum: ['true', 'false'] } }
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Alertas]
+      summary: Criar alerta (COORDINATOR)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Alert' }
+      responses:
+        '201': { description: Criado }
+        '400': { description: Janela temporal inválida }
+        '403': { description: Sem permissão }
+
+  /alerts/{id}:
+    get:
+      tags: [Alertas]
+      summary: Detalhe de alerta
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+    patch:
+      tags: [Alertas]
+      summary: Atualizar alerta (COORDINATOR)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+    delete:
+      tags: [Alertas]
+      summary: Remover alerta (COORDINATOR)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removido }
+
+  /subscriptions:
+    get:
+      tags: [Subscrições]
+      summary: Listar as minhas subscrições
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Subscrições]
+      summary: Subscrever uma região
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [region]
+              properties:
+                region: { type: string }
+      responses:
+        '201': { description: Criada }
+        '409': { description: Já subscreve }
+
+  /subscriptions/{id}:
+    delete:
+      tags: [Subscrições]
+      summary: Remover a minha subscrição
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removida }
+        '403': { description: Não é sua }
+
+  /webhooks:
+    get:
+      tags: [Webhooks]
+      summary: Listar endpoints (ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Webhooks]
+      summary: Registar endpoint (ADMIN) — devolve secret uma vez
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url, events]
+              properties:
+                name: { type: string }
+                url: { type: string, format: uri }
+                events:
+                  type: array
+                  items: { type: string }
+      responses:
+        '201': { description: "Criado, com `secret` (devolvido apenas na criação)." }
+        '403': { description: Sem permissão }
+
+  /webhooks/{id}:
+    delete:
+      tags: [Webhooks]
+      summary: Remover endpoint (ADMIN)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removido }
+
+  /events/alerts:
+    get:
+      tags: [Alertas]
+      summary: Feed SSE de alertas (público)
+      responses:
+        '200':
+          description: Stream `text/event-stream`
+          content:
+            text/event-stream:
+              schema: { type: string }
