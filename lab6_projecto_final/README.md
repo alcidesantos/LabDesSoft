@@ -328,7 +328,7 @@ Entidades e relações em `backend/prisma/schema.prisma`:
 - O payload só contém `sub` (id) e `role`. Nunca dados sensíveis.
 
 **Autorização**
-- **Middleware* `authorize(...roles)`: verifica o papel do token.
+- **Middleware** `authorize(...roles)`: verifica o papel do token.
 - **Ownership**: verificado nos serviços (cidadão só vê/edita as suas ocorrências; cidadão só gere as suas subscrições).
 - O backend nunca confia em `role`/`userId` vindos do corpo — só no token.
 - **Defesa em profundidade**: a verificação de papel está no middleware e a de ownership no serviço (mesmo que uma rota se esqueça, o serviço recusa).
