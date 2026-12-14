@@ -349,7 +349,7 @@ Entidades e relações em `backend/prisma/schema.prisma`:
 - Validação de entrada com **Zod** em todas as rotas.
 - Handler central de erros: não expõe stack em produção; não devolve `passwordHash`/tokens.
 - Rate limiting em `/auth` (mitiga brute force e DoS).
-- Segredos em .env (nunca no repositório); `.env.example` documenta.
+- Segredos em `.env` (nunca no repositório); `.env.example` documenta.
 - Webhook `secret` gerado com `crypto.randomBytes(32)`; só devolvido na criação.
 - Comparação HMAC em tempo constante (`crypto.timingSafeEqual`).
 
@@ -368,7 +368,7 @@ node src/index.js watch
 # Com npm link (após `npm link` em client/):
 catastrofes watch
 ```
-- 9 suites,**53 testes**.
+- 9 suites, **53 testes**.
 - Correm contra `catastrofes_test` (BD separada), graças a `tests/setup.js`.
 - A BD de desenvolvimento fica **intacta**.
 
