@@ -218,6 +218,8 @@ Todas externalizadas em `.env` (nunca no repositório). O `.env.example` documen
 | `WEBHOOK_SECRET` | backend | Segredo HMAC de demonstração |
 | `API_URL` / `WS_URL` / `SSE_URL` | client | URLs da API/WS/SSE |
 
+---
+
 ## 7. API — endpoints principais
 
 Documentação completa em `http://localhost:3005/api-docs` (OpenAPI 3.0.3). Resumo:
@@ -294,6 +296,8 @@ npx wscat -c ws://localhost:3005/ws
 curl -N http://localhost:3005/events/alerts
 ```
 
+---
+
 ## 8. Modelo de dados
 
 Entidades e relações em `backend/prisma/schema.prisma`:
@@ -312,6 +316,8 @@ Entidades e relações em `backend/prisma/schema.prisma`:
 | `AuditLog` | Auditoria de ações | N-1 `User` |
 
 Índices relevantes: `Incident(status, region)`, `Resource(status, region)`, `Alert(region, startsAt, endsAt)`, `WebhookDelivery(status, nextAttemptAt)`, `AuditLog(actorId, createdAt)`.
+
+---
 
 ## 9. Autenticação, autorização e segurança
 
@@ -346,6 +352,8 @@ Entidades e relações em `backend/prisma/schema.prisma`:
 - Segredos em .env (nunca no repositório); `.env.example` documenta.
 - Webhook `secret` gerado com `crypto.randomBytes(32)`; só devolvido na criação.
 - Comparação HMAC em tempo constante (`crypto.timingSafeEqual`).
+
+---
 
 ## 10. Testes / Cliente independente
 
@@ -391,6 +399,8 @@ node src/index.js feed         # SSE
 ```
 Documentação própria em `client/README.md`.
 
+---
+
 ## 11. Estrutura do repositório
 ```text
 lab6_projecto_final/
@@ -416,11 +426,15 @@ lab6_projecto_final/
 └── README.md
 ```
 
+---
+
 ## 12. Declaração de utilização de ferramentas de IA
 
 - **Ferramenta:** DeepSeek.
 - **Finalidade:** Todo o projecto foi feito com o apoio da IA. No entanto, fui eu que dice o que era para fazer (qual o contexto e para quê), todas as decisões tecnicas são minhas, nada foi feito sem que eu entendesse o que estava a ser feito. Sem o usso da IA, este trabalho duraria semanas a ser realizado e nunca seria entregue em tempo útil para ser avaliado.  
 - **Link para a conversa:** (`https://chat.deepseek.com/share/3y9g7m69mcxqqyi2bo`)
+
+---
 
 ## 13. Limitações e trabalho futuro
 
