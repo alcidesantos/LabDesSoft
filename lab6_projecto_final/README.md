@@ -113,7 +113,9 @@ Documentação dos canais em `backend/src/docs/asyncapi.yaml` (AsyncAPI 3.0).
 | Rate limiting | express-rate-limit | 7.x |
 | Testes | Jest + Supertest | 29.7.0 / 7.0.0 |
 | Docs REST | swagger-ui-express + yaml | 5.x / 2.x |
-| Frontend | React + Vite | (preencher) |
+| Frontend | React | 18.3.1 |
+| Frontend | React Router | 6.28.0 |
+| Frontend | Vite | 6.4.6 |
 | CLI | Node.js puro + ws | — |
 
 ---
@@ -199,9 +201,31 @@ Sem `npm link`, os comandos correm-se sempre com `node src/index.js <cmd>`.
 ```bash
 cd frontend
 npm install
+cp .env.example .env
 npm run dev
 # abre em http://localhost:5176
 ```
+
+**Contas de demonstração** (visíveis na página de login, para copiar/colar):
+
+| Papel | Email | Password |
+|---|---|---|
+| Cidadão (Santarém) | `cidadao.santarem@exemplo.pt` | `CidadaoDemo!2026` |
+| Cidadão (Lisboa) | `cidadao.lisboa@exemplo.pt` | `CidadaoDemo!2026` |
+| Operador (Santarém)	| `operador.santarem@catastrofes.pt` | `OperDemo!2026` |
+| Coordenador (Santarém) | `coordenador.santarem@catastrofes.pt` | `CoordDemo!2026` |
+| Administrador | `admin@catastrofes.pt` | `AdminDemo!2026` |
+
+**Páginas:**
+
+- `/login`, `/register` — autenticação.
+- `/Dashboard` (contagem de ocorrências, alertas ativos, recursos).
+- `/incidents` — listagem com filtros; `/incidents/:id` — detalhe com ações por papel.
+- `/resources` — catálogo (admin) e alocação/libertação (operador/coordenador).
+- `/alerts` — alertas ativos, CRUD (coordenador), feed em tempo real via SSE.
+- `/subscriptions` — subscrições de regiões (cidadão).
+- `/profile` — dados do utilizador e logout.
+
 
 ### 6.8 Variáveis de ambiente
 
@@ -386,6 +410,10 @@ catastrofes watch
 | `stride-alerts.test.js` | Repudiation (AuditLog), Information Disclosure (subscrições) |
 | `realtime.test.js` | SSE, webhook entregue com HMAC válida |
 
+**Frontend**
+
+O frontend foi validado manualmente através dos fluxos principais (login, dashboard, ocorrências, recursos, alertas, subscrições, perfil), com evidências em `docs/evidencias/frontend/`. Os testes automatizados do backend (53) cobrem a lógica de negócio, autorização e STRIDE; o frontend é uma camada de apresentação que consome a API.
+
 **Evidências**
 - `docs/evidencias/rate-limit.txt` — 20×401 → 429.
 
@@ -420,6 +448,15 @@ lab6_projecto_final/
 │   │   └── server.js
 │   └── tests/                  # Jest + Supertest
 ├── frontend/                   # React + Vite (porta 5176)
+│   ├── src/
+│   │   ├── components/         # Layout, ProtectedRoute, badges, forms
+│   │   ├── context/            # AuthContext
+│   │   ├── hooks/              # useSse
+│   │   ├── pages/              # Login, Register, Dashboard, Incidents, Resources, Alerts, Subscriptions, Profile
+│   │   ├── services/           # api, auth, incidents, resources, alerts, subscriptions, users
+│   │   └── styles/
+│   ├── .env.example
+│   └── package.json
 ├── client/                     # CLI autónomo
 ├── docs/                       # evidências, arquitetura
 ├── docker-compose.yml          # Postgres + AsyncAPI Studio
@@ -438,7 +475,7 @@ lab6_projecto_final/
 
 ## 13. Limitações e trabalho futuro
 
-- Frontend em fase inicial; faltam alguns fluxos (ex.: mapa de ocorrências).
+- O frontend não tem testes automatizados de componentes (validado manualmente, com evidências); os testes automatizados focam-se no backend (lógica, autorização, STRIDE).
 - SSE é público (feed de alertas); poderia ser protegido por token em query string.
 - Webhooks sem assinatura de resposta (mTLS); HMAC é suficiente para o âmbito.
 - Não há paginação nas listagens (adequado ao volume de demonstração).

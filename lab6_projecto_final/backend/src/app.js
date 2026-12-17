@@ -11,6 +11,8 @@ const { authLimiter } = require("./middleware/rateLimit");
 const { eventsRouter } = require("./routes/events.routes");
 const { webhooksRouter } = require("./routes/webhooks.routes");
 
+const { usersRouter } = require("./routes/users.routes");
+
 const { montarDocs } = require("./docs/openapi");
 
 const fs = require("fs");
@@ -47,6 +49,8 @@ app.get("/asyncapi.json", (_req, res) => {
 
   app.use("/events", eventsRouter);
   app.use("/webhooks", webhooksRouter);
+
+  app.use("/users", usersRouter);
 
   montarDocs(app);
 
