@@ -125,7 +125,6 @@ body {
   font-size: 0.8rem;
   color: var(--muted);
   word-break: break-all;
-  user-select: all; /* um clique seleciona o texto todo, pronto a Ctrl+C */
   cursor: text;
 }
 
